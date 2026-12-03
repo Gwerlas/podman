@@ -1,0 +1,77 @@
+---
+- name: Verify the users' containers run in homes that stay closed
+  hosts: all
+  vars_files:
+    - vars/closed-homes.yml
+  vars:
+    # getfacl's form of each octal digit of a mode.
+    rights_of_digit: ['---', '--x', '-w-', '-wx', 'r--', 'r-x', 'rw-', 'rwx']
+  tasks:
+    - name: Run a container as each user
+      become: true
+      become_user: "{{ item.user }}"
+      containers.podman.podman_container:
+        name: closed-home
+        image: docker.io/library/hello-world
+        detach: false
+        rm: true
+      loop: "{{ closed_homes }}"
+      loop_control:
+        label: "{{ item.user }}"
+
+    - name: Run a container under --userns keep-id as each user
+      become: true
+      become_user: "{{ item.user }}"
+      containers.podman.podman_container:
+        name: closed-home-keep-id
+        image: docker.io/library/hello-world
+        userns: keep-id
+        detach: false
+        rm: true
+      loop: "{{ closed_homes }}"
+      loop_control:
+        label: "{{ item.user }}"
+
+    - name: Read the users' entries
+      ansible.builtin.getent:
+        database: passwd
+
+    - name: Read the subordinate UIDs
+      ansible.builtin.slurp:
+        src: /etc/subuid
+      register: subuid_file
+
+    - name: Read the ACL of each home
+      become: true
+      ansible.posix.acl:
+        path: "{{ ansible_facts.getent_passwd[item.user].4 }}"
+        state: query
+      loop: "{{ closed_homes }}"
+      loop_control:
+        label: "{{ item.user }}"
+      register: home_acls
+
+    # getfacl ends an entry the mask cuts with an `#effective:` note, which is
+    # not part of the entry. The mask itself is left out : it is what a named
+    # entry needs to apply, and stat shows it in place of the group bits.
+    - name: Check each home keeps its rights and lets in its first subordinate UID alone
+      vars:
+        subuid_line: >-
+          {{ (subuid_file.content | b64decode).splitlines() | select('match', item.item.user ~ ':') | first }}
+        first_subuid: "{{ subuid_line.split(':')[1] }}"
+        mode: "{{ item.item.mode }}"
+        rights:
+          - user::{{ rights_of_digit[mode[-3] | int] }}
+          - group::{{ rights_of_digit[mode[-2] | int] }}
+          - other::{{ rights_of_digit[mode[-1] | int] }}
+        entries: >-
+          {{ item.acl | map('regex_replace', '\s*#.*$', '') | reject('match', 'mask::') | list }}
+        named: "{{ entries | reject('in', rights) | list }}"
+      ansible.builtin.assert:
+        that:
+          - rights | difference(entries) == []
+          - named == ['user:' ~ first_subuid ~ ':--x']
+        fail_msg: "{{ item.item.user }} : {{ item.acl }}"
+      loop: "{{ home_acls.results }}"
+      loop_control:
+        label: "{{ item.item.user }}"

@@ -1,0 +1,20 @@
+---
+# Homes closed by prepare.yml : the role has to let the users' containers run
+# in them without opening them to anyone else. Its platform list is the one
+# molecule/default/molecule.yml declares.
+- name: Converge
+  hosts: all
+  vars_files:
+    - vars/closed-homes.yml
+  vars:
+    podman_users: "{{ closed_homes | map(attribute='user') | map('community.general.dict_kv', 'name') | list }}"
+    # Every user pulls an image on every VM, from one address : the mirror
+    # keeps those pulls clear of Docker Hub's anonymous limit. It serves
+    # Docker Hub's library images, which is all verify.yml pulls.
+    podman_registries_config:
+      registry:
+        - location: docker.io
+          mirror:
+            - location: mirror.gcr.io
+  roles:
+    - gwerlas.podman

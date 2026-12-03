@@ -16,9 +16,9 @@ With no variable set, the role installs Podman and leaves the configuration
 your distribution ships as it is, but for two things :
 
 - rootless mode is set up for the user running the play — subordinate ids,
-  directories, and the SELinux label of the container store where SELinux is
-  enforced. That is what the role is for ; set `podman_users` to an empty list
-  to skip it ;
+  directories, an ACL entry on its home, and the SELinux label of the container
+  store where SELinux is enforced. That is what the role is for ; set
+  `podman_users` to an empty list to skip it ;
 - where the distribution's packages do not work out of the box, the role
   fixes what stops them, and nothing more — the cgroup manager and the log
   driver on Debian 11, the firewall driver on Gentoo, the user namespaces on
@@ -189,15 +189,45 @@ podman_users:
 
 [user module]: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/user_module.html
 
-Because podman store its data in the user's home directory, we will
-create it if missing.
+Because podman stores its data in the user's home directory, the role creates
+the home when it is missing. A home it creates gets the umask of the privileged
+session, `0755` under the usual `0022`. On every home, it gives the owner full
+rights, and leaves the rights of the group and of other users as they are.
+
+For every user that gets subordinate ids (every user but `root`, once it
+exists or its entry sets `subuid_starts`), it also adds one ACL entry to the
+home : execute rights for the user's first subordinate UID. Under
+`--userns keep-id`, as a toolbox or a wrapper with `userns: keep-id` runs, that
+UID is the root of the user's containers. That UID can cross the home, not
+list it. With that entry, `ls -l` and `stat` show the ACL mask in place of the
+group bits : a `0700` home reads `0710`, and its group still gets nothing, as
+`getfacl` shows.
+
+Without that entry, a home closed to other users stops keep-id containers
+only when the home's group is not the user's own primary group, such as a
+home owned by `users`. keep-id maps the user's primary group into the
+container, so with that group the container's root crosses the home anyway,
+and the entry changes nothing. The scenarios check both cases with the
+`overlay` storage driver alone, which the role sets or Podman picks.
+
+That entry has two limits :
+
+- adding it recalculates the home's ACL mask, as `setfacl` does by default :
+  the mask then grants everything the owning group and the named entries hold.
+  A named entry that a narrower mask cut off gets its rights back, such as
+  `user:jdoe:r-x` on a `0700` home whose mask is `---`. Read `getfacl` on such
+  a home before the first run ;
+- the home has to be on a file system that supports POSIX ACLs. On one that
+  does not, such as a file system mounted with `noacl`, the role fails where
+  it used to pass. Set `podman_users` to an empty list to skip rootless mode
+  on such a host.
 
 On a host enforcing SELinux, a container store landing outside `/home` — a
 `home` of its own, or a `graphroot` named in `podman_storage_config` — is
 declared equivalent to the path it would have under `/home`, and relabelled, so
 the system reads it as the store it is. Without that, the containers We
-provision for that user cannot start. The home itself is never touched : its
-context is yours to set.
+provision for that user cannot start. The home's own context is never touched :
+it is yours to set.
 
 You can add users quickly calling the `rootless` task alone :
 

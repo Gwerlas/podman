@@ -1,0 +1,8 @@
+---
+# The users of the scenario and the mode prepare.yml closes each home to :
+# one open to its owner and group, one to its owner alone.
+closed_homes:
+  - user: "{{ ansible_facts.user_id }}"
+    mode: "0750"
+  - user: closed
+    mode: "0700"

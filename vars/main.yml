@@ -6,9 +6,11 @@ _podman_package_groups:
     - podman-docker
   podman:
     - podman
-  # Not something Podman needs : the role reaches a container's owner through
-  # become_user, and Ansible hands its temporary files over with setfacl —
-  # "you should be able to use ... POSIX.1e filesystem acls".
+  # setfacl, for two needs. The role gives the first subordinate UID of each
+  # user its way through the user's home, which keep-id containers need. And
+  # the role reaches a container's owner through become_user, where Ansible
+  # hands its temporary files over with setfacl — "you should be able to use
+  # ... POSIX.1e filesystem acls".
   # https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_privilege_escalation.html#risks-of-becoming-an-unprivileged-user
   rootless:
     - acl
@@ -31,6 +33,14 @@ _podman_packages_computed: |
     ((podman_toolbox_install and 'toolbox' in _podman_package_groups)
      | ternary(_podman_package_groups.toolbox, [])) |
     flatten
+  }}
+
+# The home of the podman_users entry in `_podman_user`, the loop variable of
+# tasks/rootless/ : the system's own once the user exists, else the entry's.
+_podman_user_home: >-
+  {{
+    ansible_facts['getent_passwd'][_podman_user.name].4 |
+    default(_podman_user.home | default('/home/' + _podman_user.name))
   }}
 
 # The keys of a podman_containers entry that the role reads itself rather than

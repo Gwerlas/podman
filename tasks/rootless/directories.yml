@@ -1,13 +1,13 @@
 ---
+# The owner's bits alone : who else enters the home is the host's choice. What
+# the user's containers need beyond the owner is the ACL entry subids.yml sets.
 - name: Rootless - User home directory
   become: true
-  vars:
-    default_home: "{{ _podman_user.home | default('/home/' + _podman_user.name) }}"
   ansible.builtin.file:
-    path: "{{ ansible_facts['getent_passwd'][_podman_user.name].4 | default(default_home) }}"
+    path: "{{ _podman_user_home }}"
     state: directory
     owner: "{{ _podman_user.uid | default(_podman_user.name) }}"
-    mode: u+rwx,go+rx
+    mode: u+rwx
   loop: "{{ podman_users }}"
   loop_control:
     loop_var: _podman_user

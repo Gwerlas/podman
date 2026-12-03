@@ -39,5 +39,25 @@
       loop_control:
         loop_var: _podman_user
 
+    # Under --userns keep-id, the root of the user's containers is this first
+    # subordinate UID. keep-id maps the user's primary group alone, so a home
+    # closed to others and owned by another group, such as `users`, stops every
+    # keep-id container at its storage. Execute alone : the UID crosses the
+    # home, and lists or reads nothing in it.
+    # The mask is recalculated, setfacl's default : the entry works only through
+    # a mask that grants execute, and a mask kept as it was would cut it off on
+    # a home whose mask already denies it.
+    - name: Rootless - Let the user's keep-id containers through the home
+      become: true
+      ansible.posix.acl:
+        path: "{{ _podman_user_home }}"
+        entity: "{{ subuid_starts }}"
+        etype: user
+        permissions: x
+        state: present
+      loop: "{{ podman_users }}"
+      loop_control:
+        loop_var: _podman_user
+
 - name: Rootless - Reset connection to take effect of subids changes
   ansible.builtin.meta: reset_connection

@@ -59,9 +59,10 @@ python3 scripts/sync-meta-platforms.py
 
 Each scenario's `molecule.yml` then picks a subset by name, with its own
 `groups` / `memory` / `vcpus` overrides. Two scenarios wanting the same subset
-share one file rather than repeating it — `service` and `wrapper` link their
-`molecule.yml` to `default`'s, and what makes a scenario itself is said in its
-`converge.yml`. Break a link the day the lists have to differ, not before.
+share one file rather than repeating it — `service`, `wrapper` and
+`closed-home` link their `molecule.yml` to `default`'s, and what makes a
+scenario itself is said in its `converge.yml`. Break a link the day the lists
+have to differ, not before.
 
 `gentoo-testing` is the Gentoo image again, with the testing branch (`~amd64`)
 accepted for podman by `prepare.yml`, because that is where podman 6 is while
@@ -75,9 +76,12 @@ When a platform enters and leaves the list is the handbook's
 `platforms.yml` and `meta/main.yml` at once, the sync script doing the second.
 
 `molecule/shared/` also hosts the `create.yml`, `destroy.yml` and `prepare.yml`
-playbooks that every scenario points at through `provisioner.playbooks`.
-Molecule ignores that directory as a scenario because it carries no
-`molecule.yml`.
+playbooks, which every scenario points at through `provisioner.playbooks`.
+`mimic-docker` names the shared `prepare.yml` itself. The scenarios linked to
+`default`'s `molecule.yml` name a `prepare.yml` of their own : `default`,
+`service` and `wrapper` link theirs to the shared one, and `closed-home`
+imports it before preparing more, as `upgrade`'s does. Molecule ignores that
+directory as a scenario because it carries no `molecule.yml`.
 
 `prepare.yml` stays minimal on purpose : it upgrades the system, points an
 archived Debian at `archive.debian.org`, enables the Gentoo binhost, accepts the
@@ -200,6 +204,13 @@ Test the wrappers, and what their first call has to create :
 
 ```sh
 molecule test -s wrapper
+```
+
+Test that homes closed before the role came stay closed, and that their users'
+containers run there, under `--userns keep-id` too :
+
+```sh
+molecule test -s closed-home
 ```
 
 Every scenario runs Molecule's `check` step after `idempotence` : the role
@@ -405,8 +416,9 @@ same commit, and the issue referenced from the body only.
 
 A change extends the molecule scenario that fits: an existing one where it
 does, `mimic-docker` for anything about the `docker` command, `service` for the
-rootless units, `wrapper` for the scripts in `podman_wrappers_path`, `default`
-for the role's own defaults.
+rootless units, `wrapper` for the scripts in `podman_wrappers_path`,
+`closed-home` for what the role does to a user's home, `default` for the role's
+own defaults.
 
 Changelog
 ---------

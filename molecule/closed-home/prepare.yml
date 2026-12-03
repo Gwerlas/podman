@@ -1,0 +1,50 @@
+---
+- name: Prepare
+  ansible.builtin.import_playbook: ../shared/prepare.yml
+
+# Homes a host closed before the role came. The converge has to leave them as
+# they are.
+- name: Close the homes of the users the role sets up
+  hosts: all
+  vars_files:
+    - vars/closed-homes.yml
+  tasks:
+    - name: Create the users the play does not run as
+      when: item.user != ansible_facts.user_id
+      become: true
+      ansible.builtin.user:
+        name: "{{ item.user }}"
+      loop: "{{ closed_homes }}"
+      loop_control:
+        label: "{{ item.user }}"
+
+    - name: Read the users' entries
+      ansible.builtin.getent:
+        database: passwd
+
+    - name: Read the group entries
+      ansible.builtin.getent:
+        database: group
+
+    # A home owned by a group keep-id does not map is the case the role's ACL
+    # entry is for, as the README says. `users` is such a group only while it
+    # is no user's primary group, or the scenario passes without the entry.
+    - name: Check `users` is not a primary group of the scenario's users
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.getent_passwd[item.user].2 != ansible_facts.getent_group.users.1
+        fail_msg: "{{ item.user }} has users as its primary group"
+      loop: "{{ closed_homes }}"
+      loop_control:
+        label: "{{ item.user }}"
+
+    # useradd's own mode differs from one distribution to the next.
+    - name: Close each home, owned by a group the containers do not map
+      become: true
+      ansible.builtin.file:
+        path: "{{ ansible_facts.getent_passwd[item.user].4 }}"
+        group: users
+        mode: "{{ item.mode }}"
+      loop: "{{ closed_homes }}"
+      loop_control:
+        label: "{{ item.user }}"

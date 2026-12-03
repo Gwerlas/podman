@@ -8,13 +8,11 @@
   when: _podman_labels_store | bool
   become: true
   become_user: "{{ _podman_user.name }}"
-  vars:
-    default_home: "{{ _podman_user.home | default('/home/' + _podman_user.name) }}"
   # HOME, because that is where podman reads the configuration naming its
   # store. Not XDG_RUNTIME_DIR : a query needs no runtime directory, and naming
   # one that does not exist — a user without linger has none — makes it fail.
   environment:
-    HOME: "{{ ansible_facts['getent_passwd'][_podman_user.name].4 | default(default_home) }}"
+    HOME: "{{ _podman_user_home }}"
   containers.podman.podman_system_info:
   register: _podman_graphroots
   loop: "{{ podman_users }}"

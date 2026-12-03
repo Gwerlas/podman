@@ -8,9 +8,9 @@ dependency:
     force: true
 driver:
   name: default
-# Every platform of molecule/shared/platforms.yml. The `service` and `wrapper`
-# scenarios link to this file rather than repeating the list : they boot the
-# whole matrix, and only their converge differs.
+# Every platform of molecule/shared/platforms.yml. The `service`, `wrapper` and
+# `closed-home` scenarios link to this file rather than repeating the list :
+# they boot the whole matrix, and only their playbooks differ.
 platforms:
   - name: archlinux
     groups:
@@ -81,6 +81,8 @@ provisioner:
   playbooks:
     create: ../shared/create.yml
     destroy: ../shared/destroy.yml
-    prepare: ../shared/prepare.yml
+    # Read from the directory of each scenario linking here, so one of them can
+    # prepare more than the shared playbook does.
+    prepare: prepare.yml
 verifier:
   name: ansible
