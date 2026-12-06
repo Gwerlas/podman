@@ -125,6 +125,16 @@ fi
 # Same working directory as the user
 CONTAINER_OPTS="$CONTAINER_OPTS -e PWD -v $PWD:$PWD -w $PWD"
 {% endif %}
+{#
+  Last, so that it sees every option the other extras added and has the last
+  word on them. The blank line before it is the script's own, so that a
+  wrapper without one is written as before.
+-#}
+{% if wrapper.wrapper_extras.script | default('') %}
+
+# Script of the playbook, run as the caller
+{{ wrapper.wrapper_extras.script }}
+{% endif %}
 {% endif %}
 
 # Run

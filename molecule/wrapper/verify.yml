@@ -188,3 +188,111 @@
           - "'wrapper-extends-volume' in names"
           - "'wrapper-reset-volume' not in names"
         fail_msg: "volumes : {{ names }}"
+
+    # The script of a wrapper decides, at each call, what podman receives.
+    # Called first with the file its condition looks for missing, then present.
+    - name: Call the wrapper whose script adds an option, its condition unmet
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/script-adds-probe
+      environment:
+        WRAPPER_PROBE_FLAG: /var/tmp/wrapper-script-flag
+      changed_when: true
+      register: script_unmet_probe
+      failed_when:
+        - script_unmet_probe.rc > 0
+        - "'Hello from Docker!' not in script_unmet_probe.stdout"
+
+    - name: List the volumes after the unmet call
+      containers.podman.podman_volume_info:
+      register: volumes_unmet
+
+    - name: Create the file the script looks for
+      ansible.builtin.file:
+        path: /var/tmp/wrapper-script-flag
+        state: touch
+        mode: "0644"
+        modification_time: preserve
+        access_time: preserve
+
+    - name: Call the wrapper whose script adds an option, its condition met
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/script-adds-probe
+      environment:
+        WRAPPER_PROBE_FLAG: /var/tmp/wrapper-script-flag
+      changed_when: true
+      register: script_met_probe
+      failed_when:
+        - script_met_probe.rc > 0
+        - "'Hello from Docker!' not in script_met_probe.stdout"
+
+    - name: Call the wrapper whose script sets the options anew
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/script-resets-probe
+      changed_when: true
+      register: script_reset_probe
+      failed_when:
+        - script_reset_probe.rc > 0
+        - "'Hello from Docker!' not in script_reset_probe.stdout"
+
+    - name: List the volumes after the script wrappers ran
+      containers.podman.podman_volume_info:
+      register: volumes_scripts
+
+    - name: Check a script adds its option only when its condition holds
+      vars:
+        before: "{{ volumes_unmet.volumes | map(attribute='Name') | list }}"
+        after: "{{ volumes_scripts.volumes | map(attribute='Name') | list }}"
+      ansible.builtin.assert:
+        that:
+          - "'wrapper-script-added' not in before"
+          - "'wrapper-script-added' in after"
+        fail_msg: "before : {{ before }}, after : {{ after }}"
+
+    - name: Check a script that sets the options anew leaves the others out
+      vars:
+        names: "{{ volumes_scripts.volumes | map(attribute='Name') | list }}"
+      ansible.builtin.assert:
+        that:
+          - "'wrapper-script-reset' in names"
+          - "'wrapper-script-dropped' not in names"
+        fail_msg: "volumes : {{ names }}"
+
+    - name: Read the wrapper whose script runs after the other extras
+      ansible.builtin.slurp:
+        src: /usr/local/bin/script-resets-probe
+      register: script_reset_wrapper
+
+    - name: Check the script comes after same_pwd, before podman run
+      vars:
+        text: "{{ script_reset_wrapper.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - text.index('-w $PWD') < text.index('wrapper-script-reset')
+          - text.index('wrapper-script-reset') < text.index('run $CONTAINER_OPTS')
+        fail_msg: "{{ text }}"
+
+    - name: Check a wrapper without a script is written without one
+      vars:
+        text: "{{ probe_script.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - "'wrapper-script' not in text"
+          - "'Script of the playbook' not in text"
+        fail_msg: "{{ text }}"
+
+    - name: Read the wrapper with an extra and no script
+      ansible.builtin.slurp:
+        src: /usr/local/bin/extras-probe
+      register: extras_wrapper
+
+    - name: Check a wrapper with an extra and no script is written as before
+      vars:
+        text: "{{ extras_wrapper.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - "'-w $PWD\"\n\n# Run\n' in text"
+          - "'Script of the playbook' not in text"
+        fail_msg: "{{ text }}"

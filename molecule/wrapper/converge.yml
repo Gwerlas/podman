@@ -36,5 +36,27 @@
         image: docker.io/hello-world
         volume:
           - $WRAPPER_PROBE_SOURCE:/probe
+      # An extra and no script: written as before the script key.
+      - name: extras-probe
+        image: docker.io/hello-world
+        wrapper_extras:
+          same_pwd: true
+      # A named volume leaves a trace of the options podman received. The
+      # script reads the caller's environment, as a user's own would.
+      - name: script-adds-probe
+        image: docker.io/hello-world
+        wrapper_extras:
+          script: |
+            if [ -e "$WRAPPER_PROBE_FLAG" ]; then
+              CONTAINER_OPTS="$CONTAINER_OPTS --volume wrapper-script-added:/extra"
+            fi
+      - name: script-resets-probe
+        image: docker.io/hello-world
+        volume:
+          - wrapper-script-dropped:/extra
+        wrapper_extras:
+          same_pwd: true
+          script: |
+            CONTAINER_OPTS="--volume wrapper-script-reset:/extra"
   roles:
     - gwerlas.podman

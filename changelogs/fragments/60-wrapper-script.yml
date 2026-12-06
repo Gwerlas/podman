@@ -1,0 +1,2 @@
+minor_changes:
+  - Let a wrapper give each caller its own options with the ``script`` key of ``wrapper_extras``, shell lines the wrapper runs as its caller, after the other extras and right before ``podman run``. (`#60 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/60>`__)

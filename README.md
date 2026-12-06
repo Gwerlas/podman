@@ -671,6 +671,43 @@ nothing and Podman fails with `statfs /data: no such file or directory`.
 Keep the destination literal and give the variable the source alone :
 `$MOUNT:/data`.
 
+#### A script for each caller
+
+The options of a wrapper are the same for every caller. `wrapper_extras.script`
+gives each caller its own: POSIX shell lines that the wrapper runs as the
+caller, after every other extra and right before `podman run`. They see
+`CONTAINER_OPTS` as built so far, and the caller's environment (`$HOME`, `$PWD`,
+`$XDG_RUNTIME_DIR`…). They may add to `CONTAINER_OPTS`, or set it anew to run
+with their options alone.
+
+This is how a wrapper that several users of one host run mounts the system
+libvirt for the members of the `libvirt` group, and gives the others their own
+session :
+
+```yaml
+podman_wrappers:
+  - command: virsh
+    image: gwerlas/libvirt-client
+    wrapper_extras:
+      script: |
+        case " $(id -nG) " in
+          *" libvirt "*)
+            CONTAINER_OPTS="$CONTAINER_OPTS -v /run/libvirt:/run/libvirt" ;;
+          *)
+            CONTAINER_OPTS="$CONTAINER_OPTS -v ${XDG_RUNTIME_DIR:?}/libvirt:/run/libvirt" ;;
+        esac
+```
+
+The wrapper is `/bin/sh`, so keep to POSIX. It has no `set -u`: a variable that
+is not set reads as empty. The role does not check the script. Ansible reads a
+`{{`, `{%` or `{#` in the value as a template, so write a script that holds one
+with `!unsafe`:
+
+```yaml
+      script: !unsafe |
+        …
+```
+
 [ansible podman_container module]: https://docs.ansible.com/ansible/latest/collections/containers/podman/podman_container_module.html
 
 You can add (or remove) the supported parameters list editing the
