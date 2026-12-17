@@ -125,6 +125,31 @@ releases:
       - 0.10.2.yml
       - stop-generated-units-before-replacement.yml
     release_date: '2026-11-23'
+  0.11.0:
+    changes:
+      minor_changes:
+        - Let a wrapper give each caller its own options with the ``script`` key of
+          ``wrapper_extras``, shell lines the wrapper runs as its caller, after the
+          other extras and right before ``podman run``. (`#60 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/60>`__)
+      release_summary: Keep users' homes closed to other local users, and let a wrapper
+        give each caller its own options.
+      security_fixes:
+        - Stop opening the home of every ``podman_users`` entry to all local users.
+          The role keeps the rights a home gives its group and other users, and gives
+          execute rights on it to the user's first subordinate UID alone, through
+          an ACL entry, so that containers run under ``--userns keep-id`` still start.
+          A home that is ``0755`` today stays so, but a home the system or another
+          role closes now stays closed. Whatever relied on the role opening it, such
+          as a web server serving ``~/public_html``, needs that access from somewhere
+          else. The home has to be on a file system with POSIX ACLs (on one mounted
+          ``noacl`` the role now fails), and adding the entry recalculates the home's
+          ACL mask, so read what the README's rootless section says before the first
+          run. (`#59 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/59>`__)
+    fragments:
+      - 0.11.0.yml
+      - 59-closed-homes.yml
+      - 60-wrapper-script.yml
+    release_date: '2026-12-17'
   0.2.0:
     changes:
       breaking_changes:
