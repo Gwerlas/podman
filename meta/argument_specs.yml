@@ -1,23 +1,95 @@
 ---
 argument_specs:
   main:
-    short_description: Install and configure postman
+    short_description: Install and configure podman
     options:
+      podman_compose_install:
+        description: Install podman compose
+        type: bool
+        default: false
+      podman_toolbox_install:
+        description: Install podman toolbox
+        type: bool
+        default: false
       podman_mimic_docker:
         description: Mimic Docker to be compatible with scripts calling Docker-CLI
         type: bool
-        default: "false"
+        default: false
+      podman_create_missing_users:
+        description: Create the users of C(podman_users) that do not exist yet
+        type: bool
+        default: true
+      podman_users:
+        description: List of users that can run podman
+        type: list
+        elements: dict
+        default: "[{name: '{{ ansible_facts.user_id }}'}]"
+      podman_retries:
+        description: Tries of a task that reaches the network
+        type: int
+        default: "{{ system_retries | default(3) }}"
+      podman_delay:
+        description: Seconds between two tries of a task that reaches the network
+        type: int
+        default: "{{ system_delay | default(5) }}"
+      podman_containers_config:
+        description: Settings of C(/etc/containers/containers.conf), merged over the distribution's
+        type: dict
+        default: {}
+      podman_registries_config:
+        description: Settings of C(/etc/containers/registries.conf), merged over the distribution's
+        type: dict
+        default: {}
+      podman_storage_config:
+        description: Settings of C(/etc/containers/storage.conf), merged over the distribution's
+        type: dict
+        default: {}
+      podman_libpod_config:
+        description: Settings of C(/etc/containers/libpod.conf), merged over the distribution's
+        type: dict
+        default: {}
+      podman_images:
+        description: Images to pull
+        type: list
+        elements: dict
+        default: []
+      podman_networks:
+        description: Networks to create
+        type: list
+        elements: dict
+        default: []
+      podman_containers:
+        description: Containers to run, each with a systemd unit
+        type: list
+        elements: dict
+        default: []
+      podman_wrappers:
+        description: Commands to run in a container through a script of the same name
+        type: list
+        elements: dict
+        default: []
+      podman_wrappers_path:
+        description: Directory of the wrapper scripts
+        type: path
+        default: /usr/local/bin
+      podman_wrappers_values:
+        description: Options every wrapper gets unless its own entry sets them. See C(defaults/main.yml)
+        type: dict
+      podman_wrappers_autofill:
+        description: Options of a wrapper entry that are passed to C(podman run). See C(defaults/main.yml)
+        type: list
+        elements: str
   packages:
     short_description: Install the packages.
     options:
       podman_compose_install:
         description: Install podman compose
         type: bool
-        default: "false"
+        default: false
       podman_toolbox_install:
         description: Install podman toolbox
         type: bool
-        default: "false"
+        default: false
   rootless:
     short_description: Configure node for rootless mode.
     options:

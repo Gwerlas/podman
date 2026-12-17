@@ -1,0 +1,2 @@
+minor_changes:
+  - Give ``podman_containers_config``, ``podman_registries_config``, ``podman_storage_config`` and ``podman_libpod_config`` an empty default, and declare every public variable in the argument spec, so a variable of the wrong type fails at the start of the role. (`#40 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/40>`__)

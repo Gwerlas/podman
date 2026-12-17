@@ -31,9 +31,11 @@ podman_wrappers_path: /usr/local/bin
 # version we have a platform for that takes `newer` -- jammy's 3.4.4 -- the
 # flag is left out and podman applies its own default, rather than guess where
 # upstream drew the line. podman_version is null until packages.yml has
-# installed podman and refreshed the facts, hence the guard.
+# installed podman and refreshed the facts, hence the guard. The argument spec
+# templates this default before the facts are loaded, when podman_version is
+# not even defined.
 podman_wrappers_values:
-  pull: "{{ 'newer' if podman_version and podman_version is version('3.4', '>=') else none }}"
+  pull: "{{ 'newer' if podman_version | default(none) and podman_version is version('3.4', '>=') else none }}"
   rm: true
   tty: true
 

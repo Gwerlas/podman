@@ -139,21 +139,9 @@ for the tasks that read what Podman reports.
 Role Variables
 --------------
 
-Available variables are listed below, along with default values (see `defaults/main.yml`):
-
-```yaml
-podman_compose_install: false
-podman_toolbox_install: false
-
-podman_mimic_docker: false
-
-podman_create_missing_users: true
-podman_users:
-  - name: "{{ ansible_facts.user_id }}"
-
-podman_wrappers: []
-podman_wrappers_path: /usr/local/bin
-```
+Every variable the role reads has a default in `defaults/main.yml`. Its type
+and its meaning are in `meta/argument_specs.yml`, which Ansible checks at the
+start of the role : a variable of the wrong type fails there.
 
 ### Podman rootless
 
