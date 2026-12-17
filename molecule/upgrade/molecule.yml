@@ -9,9 +9,8 @@ dependency:
     requirements-file: ${MOLECULE_SCENARIO_DIRECTORY}/../default/requirements.yml
 driver:
   name: default
-# The platforms of molecule/shared/platforms.yml whose Podman has Quadlet, 4.4
-# and later : the others keep the units podman generates, and have nothing to
-# upgrade from.
+# The platforms whose Podman has Quadlet, 4.4 and later : the others keep the
+# units podman generates, and have nothing to upgrade from.
 platforms:
   - name: archlinux
     groups:
@@ -64,8 +63,8 @@ provisioner:
     links:
       group_vars: group_vars/
   playbooks:
-    create: ../shared/create.yml
-    destroy: ../shared/destroy.yml
+    create: ../default/create.yml
+    destroy: ../default/destroy.yml
     prepare: prepare.yml
 verifier:
   name: ansible

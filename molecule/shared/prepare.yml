@@ -1,45 +1,14 @@
 ---
-# Minimal preparation shared by every scenario. Nothing here configures the
-# host : this role installs its own packages, and all it borrows from
-# gwerlas.system is the user management it imports. What a scenario owes the VM
-# is the baseline its converge builds on — an up-to-date system whose package
-# manager can install what follows.
-- name: Prepare
+# The baseline of every scenario is the collection's. What this role's
+# scenarios add is host policy the role refuses to apply on an operator's
+# behalf, or a platform that is only a branch of another.
+- name: Prepare the baseline
+  ansible.builtin.import_playbook: gwerlas.system.molecule_prepare
+
+- name: Prepare what the role expects to find
   hosts: all
   become: true
   tasks:
-    # Debian 11 is archived : security.debian.org still serves
-    # bullseye-security, but its Release file expired with the release, and apt
-    # refuses a repository it can no longer date. An archived release lives on
-    # archive.debian.org (https://www.debian.org/distrib/archive), whose
-    # Release files carry no Valid-Until and where there is no security suite.
-    # Rewrite the list before the upgrade below reads it.
-    - name: Point an archived Debian at archive.debian.org
-      when:
-        - ansible_facts.distribution == "Debian"
-        - ansible_facts.distribution_release == "bullseye"
-      ansible.builtin.copy:
-        dest: /etc/apt/sources.list
-        content: |
-          # Debian 11 is archived : no security suite, no expiring Release.
-          deb http://archive.debian.org/debian bullseye main
-          deb http://archive.debian.org/debian bullseye-updates main
-        owner: root
-        group: root
-        mode: "0644"
-
-    - name: Upgrade Debian-like systems
-      when: ansible_facts.os_family == "Debian"
-      ansible.builtin.apt:
-        update_cache: true
-        upgrade: dist
-      register: prepare_upgrade
-
-    - name: Refresh EL/Fedora metadata
-      when: ansible_facts.os_family == "RedHat"
-      ansible.builtin.dnf:
-        update_cache: true
-
     # podman-compose lives in EPEL on Enterprise Linux, and the role refuses to
     # enable a third-party repository on an operator's behalf. Providing one is
     # host policy, which here is the test baseline's job. Fedora carries the
@@ -51,52 +20,19 @@
       ansible.builtin.dnf:
         name: epel-release
 
-    - name: Upgrade Arch Linux
-      when: ansible_facts.os_family == "Archlinux"
-      community.general.pacman:
-        update_cache: true
-        upgrade: true
-      register: prepare_upgrade_arch
-
-    - name: Prepare Portage
-      when: ansible_facts.os_family == "Gentoo"
-      block:
-        - name: Sync the Portage tree
-          community.general.portage:
-            sync: web
-
-        # Podman 6 needs container-libs, buildah and the netavark pair from the
-        # testing branch too. Left masked, Portage resolves to podman 5 without a
-        # word, or stops on a block between buildah and container-libs.
-        - name: Accept the testing branch for podman
-          when: inventory_hostname == "gentoo-testing"
-          ansible.builtin.copy:
-            dest: /etc/portage/package.accept_keywords/podman
-            content: |
-              app-containers/podman ~amd64
-              app-containers/buildah ~amd64
-              app-containers/container-libs ~amd64
-              app-containers/netavark ~amd64
-              app-containers/aardvark-dns ~amd64
-            owner: root
-            group: root
-            mode: "0644"
-
-        # The cloudinit image ships the official binhost in binrepos.conf but
-        # leaves getbinpkg off, so Portage ignores it and builds every
-        # dependency from source. Enabling a binhost is host policy, which here
-        # is the test baseline's job.
-        - name: Pull binary packages from the binhost the image declares
-          ansible.builtin.lineinfile:
-            path: /etc/portage/make.conf
-            line: FEATURES="${FEATURES} getbinpkg"
-            regexp: ^FEATURES="\$\{FEATURES\} getbinpkg"$
-
-    # A full upgrade can pull a new kernel. Without a reboot the running kernel
-    # and the upgraded userspace mismatch — on Arch this breaks nftables (cache
-    # initialization failed), which is the firewall driver netavark programs.
-    - name: Reboot after a system upgrade
-      when: >-
-        (prepare_upgrade.changed | default(false)) or
-        (prepare_upgrade_arch.changed | default(false))
-      ansible.builtin.reboot:
+    # Podman 6 needs container-libs, buildah and the netavark pair from the
+    # testing branch too. Left masked, Portage resolves to podman 5 without a
+    # word, or stops on a block between buildah and container-libs.
+    - name: Accept the testing branch for podman
+      when: inventory_hostname == "gentoo-testing"
+      ansible.builtin.copy:
+        dest: /etc/portage/package.accept_keywords/podman
+        content: |
+          app-containers/podman ~amd64
+          app-containers/buildah ~amd64
+          app-containers/container-libs ~amd64
+          app-containers/netavark ~amd64
+          app-containers/aardvark-dns ~amd64
+        owner: root
+        group: root
+        mode: "0644"

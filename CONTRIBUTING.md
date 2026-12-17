@@ -31,11 +31,14 @@ Install and configure :
 - molecule-plugins
 - ansible-lint
 
-The scenarios drive libvirt directly through `community.libvirt` to boot a VM
-per platform from an upstream cloud image. There is no Vagrant, and no
-container driver either : Podman is the subject of this role, and a rootless
-Podman cannot nest inside a rootless container — `newuidmap` has no subuid
-range left to map.
+The scenarios boot a VM per platform from an upstream cloud image, with the
+create, prepare and destroy playbooks of the `gwerlas.system` collection, which
+drive libvirt through `community.libvirt`. [Its Molecule
+documentation][collection-molecule] says how they work, which environment
+variables they read and how to run them in a user's libvirt session. There is no
+Vagrant, and no container driver either : Podman is the subject of this role,
+and a rootless Podman cannot nest inside a rootless container — `newuidmap` has
+no subuid range left to map.
 
 `.claude/settings.json` ships a Claude Code hook that runs `ansible-lint` on
 every edited YAML file, so a syntax error surfaces at edit time rather than in
@@ -45,11 +48,13 @@ contributor who has not installed it.
 Adding a new distribution or version
 ------------------------------------
 
-The list of officially supported platforms lives in
-[`molecule/shared/platforms.yml`](molecule/shared/platforms.yml). It is the
-single source of truth for both Molecule (one cloud image URL per platform — or
-an `image_latest` pointer for a rolling release, resolved at runtime by
-`create.yml`) and Galaxy (`galaxy_info.platforms` in `meta/main.yml`).
+The images the scenarios boot are the collection's, in its
+[`playbooks/vars/molecule_platforms.yml`][collection-platforms]. A platform it
+does not list is added there first, then here. The list of officially supported
+platforms lives in
+[`molecule/shared/platforms.yml`](molecule/shared/platforms.yml). It holds what
+Galaxy needs (`galaxy_info.platforms` in `meta/main.yml`), which the
+collection's list has not.
 
 After editing it, run the sync script to refresh `meta/main.yml` :
 
@@ -57,37 +62,36 @@ After editing it, run the sync script to refresh `meta/main.yml` :
 python3 scripts/sync-meta-platforms.py
 ```
 
-Each scenario's `molecule.yml` then picks a subset by name, with its own
-`groups` / `memory` / `vcpus` overrides. Two scenarios wanting the same subset
-share one file rather than repeating it — `service`, `wrapper` and
-`closed-home` link their `molecule.yml` to `default`'s, and what makes a
-scenario itself is said in its `converge.yml`. Break a link the day the lists
-have to differ, not before.
+Each scenario's `molecule.yml` picks a subset of the collection's platforms by
+name, with its own `groups` / `memory` / `vcpus` overrides. Two scenarios
+wanting the same subset share one file rather than repeating it — `service`,
+`wrapper` and `closed-home` link their `molecule.yml` to `default`'s, and what
+makes a scenario itself is said in its `converge.yml`. Break a link the day the
+lists have to differ, not before.
 
 `gentoo-testing` is the Gentoo image again, with the testing branch (`~amd64`)
 accepted for podman by `prepare.yml`, because that is where podman 6 is while
-the stable branch carries podman 5. It is a platform of `platforms.yml` for the
-image and nothing else : it has no `galaxy:` key, as Galaxy lists a distribution
-once. `default`'s `molecule.yml` lists it next to `gentoo`, which keeps covering
-the stable branch, and the scenarios linked to it boot both.
+the stable branch carries podman 5. It has no `galaxy:` key in `platforms.yml`,
+as Galaxy lists a distribution once. `default`'s `molecule.yml` lists it next to
+`gentoo`, which keeps covering the stable branch, and the scenarios linked to it
+boot both.
 
 When a platform enters and leaves the list is the handbook's
 [Supported platforms][handbook-platforms] page. An entry leaves
 `platforms.yml` and `meta/main.yml` at once, the sync script doing the second.
 
-`molecule/shared/` also hosts the `create.yml`, `destroy.yml` and `prepare.yml`
-playbooks, which every scenario points at through `provisioner.playbooks`.
-`mimic-docker` names the shared `prepare.yml` itself. The scenarios linked to
-`default`'s `molecule.yml` name a `prepare.yml` of their own : `default`,
-`service` and `wrapper` link theirs to the shared one, and `closed-home`
-imports it before preparing more, as `upgrade`'s does. Molecule ignores that
-directory as a scenario because it carries no `molecule.yml`.
+`default` holds the one-line `create.yml` and `destroy.yml` that import the
+collection's playbooks by name; `mimic-docker` and `upgrade` name them in
+`provisioner.playbooks`, and the scenarios linked to `default`'s `molecule.yml`
+link them. `molecule/shared/prepare.yml` is the shared preparation: `default`,
+`service` and `wrapper` link theirs to it, `mimic-docker` names it, and
+`closed-home` and `upgrade` import it before preparing more. Molecule ignores
+`molecule/shared/` as a scenario because it carries no `molecule.yml`.
 
-`prepare.yml` stays minimal on purpose : it upgrades the system, points an
-archived Debian at `archive.debian.org`, enables the Gentoo binhost, accepts the
-testing branch on `gentoo-testing`, reboots when a new kernel came, and stops
-there. Nothing converges `gwerlas.system` —
-this role only imports its user management — so a converge exercises Podman on
+`prepare.yml` stays minimal on purpose : it imports the collection's
+preparation, then enables EPEL on Enterprise Linux and accepts the testing
+branch on `gentoo-testing`, and stops there. Nothing converges `gwerlas.system`
+— this role only imports its user management — so a converge exercises Podman on
 a stock cloud image, which is the point. What a platform needs beyond that
 baseline is a gap in the role, not something prepare should paper over.
 
@@ -234,10 +238,9 @@ podman run --rm -v "$PWD":/role:Z -w /role gwerlas/ansible:debian sh -c '
 and the package manager work, which a container is not. A change to what those
 two tags run is checked by limiting a converge to them by hand.
 
-Every scenario boots the platform list catalogued in
-[`molecule/shared/platforms.yml`](molecule/shared/platforms.yml). Comment out
-what you don't need in a scenario's `molecule.yml` while developing : a full
-run is fourteen VMs.
+`default` boots every platform this role supports. Comment out what you don't
+need in a scenario's `molecule.yml` while developing : a full run is thirteen
+VMs.
 
 Gentoo is the slow one, and it cannot be helped : the official binhost is built
 against an OpenRC profile, so its Podman carries `-systemd` and is refused by
@@ -248,46 +251,20 @@ anyway, which invalidates any binary package. Count about four minutes of
 libvirt connection and storage pool
 -----------------------------------
 
-The shared `create.yml` / `destroy.yml` honour four environment variables, with
-sensible defaults when unset :
-
-| Variable               | Default              | Purpose                         |
-| ---------------------- | -------------------- | ------------------------------- |
-| `LIBVIRT_DEFAULT_URI`  | `qemu:///system`     | libvirt connection URI          |
-| `LIBVIRT_DEFAULT_POOL` | `default`            | name of the storage pool to use |
-| `MOLECULE_MEMORY`      | the platform's value | GB of RAM per VM                |
-| `MOLECULE_VCPUS`       | the platform's value | vCPUs per VM                    |
-
-`LIBVIRT_DEFAULT_URI` is the standard libvirt env var; `LIBVIRT_DEFAULT_POOL`
-is local to this project but follows the same naming convention. Both are
-forwarded into the molecule container by the wrapper (any `LIBVIRT_*` env var
-is passed through).
+The collection's playbooks read the environment variables its
+[documentation][collection-molecule] lists: the libvirt connection, the storage
+pool, the memory and vCPUs of the VMs, and what a run in a user's libvirt
+session sets. That page also says how the pool caches the base images and what a
+destroy leaves in it.
 
 `MOLECULE_MEMORY` and `MOLECULE_VCPUS` override what the scenario asks for,
 which is what you want when a run compiles rather than installs. They apply to
-every platform of the run, so pair them with `-p` : `default` creates fourteen
-VMs, and fourteen times sixteen gigabytes is not a number your workstation has.
+every platform of the run, so pair them with `-p` : `default` creates thirteen
+VMs, and thirteen times sixteen gigabytes is not a number your workstation has.
 
 ```sh
 MOLECULE_MEMORY=16 MOLECULE_VCPUS=12 molecule test -p gentoo
 ```
-
-The pool also caches the cloud images the VMs are cloned from, one per
-platform, as `molecule-image-<platform>-<id>.qcow2`. `<id>` fingerprints the
-`Last-Modified` and `Content-Length` the publisher serves for the image URL,
-read with a `HEAD` before every create. Most platforms track a rolling
-`latest/` or `current/` URL whose file name never changes, so the name alone
-cannot say whether the cache is still the published image; those two headers
-can. A republished image gets a new fingerprint, hence a new volume, and the
-one it supersedes is deleted on the same run. `destroy` removes one thing
-more : the base image of any platform `platforms.yml` no longer declares.
-
-Both sweeps only ever touch `molecule-image-*` volumes — `LIBVIRT_DEFAULT_POOL`
-may well be your own `default` pool, and nothing else in it belongs to molecule.
-
-`qemu:///session` is currently *not* supported by these scenarios : session
-mode has no built-in `default` network, and `virsh net-dhcp-leases` would not
-find any lease.
 
 Develop / Debug
 ---------------
@@ -487,6 +464,8 @@ development belongs in that list.
 [handbook-changelog]: https://gitlab.com/yoanncolin/handbook/-/blob/main/releases.md#changelog
 [handbook-mr]: https://gitlab.com/yoanncolin/handbook/-/blob/main/issues-and-merge-requests.md
 [collection-guide]: https://gitlab.com/yoanncolin/ansible/collections/system/-/blob/main/CONTRIBUTING.md
+[collection-molecule]: https://gitlab.com/yoanncolin/ansible/collections/system/-/blob/main/docs/dev/molecule.md
+[collection-platforms]: https://gitlab.com/yoanncolin/ansible/collections/system/-/blob/main/playbooks/vars/molecule_platforms.yml
 [collection-file]: https://gitlab.com/yoanncolin/ansible/collections/system/-/blob/main/CONTRIBUTING.md#a-file-the-distribution-ships
 [collection-module]: https://gitlab.com/yoanncolin/ansible/collections/system/-/blob/main/CONTRIBUTING.md#the-module-not-our-own-version-of-it
 [collection-principles]: https://gitlab.com/yoanncolin/ansible/collections/system/-/blob/main/docs/principles.md

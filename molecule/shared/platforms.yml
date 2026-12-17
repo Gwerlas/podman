@@ -1,9 +1,9 @@
 ---
-# Single source of truth for the platforms this role officially supports.
-# After edits, run scripts/sync-meta-platforms.py to refresh meta/main.yml.
-# Each scenario's molecule.yml picks a subset by name and provides groups /
-# memory / vcpus overrides; create.yml looks up image_url (or image_latest for
-# a rolling release) here.
+# The platforms this role officially supports, read by
+# scripts/sync-meta-platforms.py alone, for the `galaxy:` field that
+# meta/main.yml needs and the collection's list does not have. The scenarios
+# boot the collection's playbooks/vars/molecule_platforms.yml, by the same
+# names. After edits, run the script to refresh meta/main.yml.
 platforms:
   # Arch Linux — rolling, official cloud image
   - name: archlinux
@@ -13,9 +13,6 @@ platforms:
   # Debian — stable, oldstable, and oldoldstable while it lives
   # bullseye is the only supported platform without a podman-docker package,
   # so it is the only one exercising the docker symlink of mimic-docker.
-  # Archived since its end of life : prepare.yml points it at
-  # archive.debian.org. Drop it, along with vars/debian11.yml, the day the
-  # archive stops serving it.
   - name: bullseye
     galaxy: {name: Debian, version: bullseye}
     # Like Debian 12, the `genericcloud` variant never brings sshd up here —
@@ -69,7 +66,7 @@ platforms:
     # Gentoo's cloudinit image ships only the EFI bootloader, no BIOS GRUB
     firmware: efi
     # Rolling: autobuilds are pruned after a few weeks, so don't pin a timestamp
-    # (it 404s). create.yml resolves the current image from this pointer file.
+    # (it 404s).
     image_latest: https://distfiles.gentoo.org/releases/amd64/autobuilds/latest-di-amd64-cloudinit.txt
 
   # The same image, with the testing branch (~amd64) accepted for podman by

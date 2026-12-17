@@ -6,6 +6,14 @@ collections:
   # test VMs. See CONTRIBUTING.md.
   - name: community.libvirt
     version: ">=2.0"
+  # Only used by the Molecule scenarios, which import its create, prepare and
+  # destroy playbooks. A pinned commit of its main branch, as it has no
+  # release. See CONTRIBUTING.md.
+  - name: https://gitlab.com/yoanncolin/ansible/collections/system.git
+    type: git
+    version: e28bbae6b2388570ff445050cc5c66d1d73c751f
+  # Only used by the Molecule scenarios: the playbooks above need it.
+  - name: community.crypto
   # podman_system_info, which tasks/rootless/store.yml reads to find a user's
   # container store, ships from 1.17.0 on.
   - name: containers.podman

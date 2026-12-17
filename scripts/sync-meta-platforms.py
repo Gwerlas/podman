@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Sync galaxy_info.platforms in meta/main.yml from molecule/platforms.yml.
+"""Sync galaxy_info.platforms in meta/main.yml from the platforms list.
 
-molecule/platforms.yml is the single source of truth for the platforms
-this role officially supports. After editing it, run this script to
-update meta/main.yml so Ansible Galaxy reflects the current list.
+The `galaxy:` fields of molecule/shared/platforms.yml say which platforms
+this role officially supports; the scenarios boot their VMs from the
+gwerlas.system collection's list. After editing the file, run this script
+to update meta/main.yml so Ansible Galaxy reflects the current list.
 """
 from __future__ import annotations
 
