@@ -11,6 +11,12 @@ podman_users:
 podman_retries: "{{ system_retries | default(3) }}"
 podman_delay: "{{ system_delay | default(5) }}"
 
+# Configuration files, merged over the distribution's own settings
+podman_containers_config: {}
+podman_registries_config: {}
+podman_storage_config: {}
+podman_libpod_config: {}
+
 # Provisioning
 podman_images: []
 podman_networks: []

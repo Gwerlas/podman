@@ -18,14 +18,8 @@
     {%- set defaults = {} -%}
 {%- endif -%}
 
-{%- if podman_storage_config is defined -%}
-    {%- set config = podman_storage_config -%}
-{%- else -%}
-    {%- set config = {} -%}
-{%- endif -%}
-
 {#- A null removes what the base or the defaults set, a key or a whole table. -#}
-{%- set data = base | combine(defaults, config, recursive=true) -%}
+{%- set data = base | combine(defaults, podman_storage_config, recursive=true) -%}
 {%- set storage = data.storage | default({}, true) -%}
 {%- set options = storage.options | default({}, true) -%}
 {#- The tables of [storage.options] — the driver sections and pull_options —

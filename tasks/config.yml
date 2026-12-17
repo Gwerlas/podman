@@ -15,8 +15,7 @@
     mode: "0755"
 
 - name: Config - Containers
-  when:
-    - _podman_containers_defaults is defined or podman_containers_config is defined
+  when: (_podman_containers_defaults | default({}) | length > 0) or podman_containers_config | length > 0
   become: true
   ansible.builtin.template:
     src: containers.conf.j2
@@ -24,10 +23,7 @@
     mode: "0644"
 
 - name: Config - Registries
-  when: |
-    _podman_registries_defaults is defined or
-    podman_registries_config is defined or
-    podman_mimic_docker
+  when: (_podman_registries_defaults | default({}) | length > 0) or podman_registries_config | length > 0 or podman_mimic_docker
   become: true
   ansible.builtin.template:
     src: registries.conf.j2
@@ -35,8 +31,7 @@
     mode: "0644"
 
 - name: Config - Storage
-  when:
-    - _podman_storage_defaults is defined or podman_storage_config is defined
+  when: (_podman_storage_defaults | default({}) | length > 0) or podman_storage_config | length > 0
   become: true
   ansible.builtin.template:
     src: storage.conf.j2
@@ -44,8 +39,7 @@
     mode: "0644"
 
 - name: Config - Libpod
-  when:
-    - _podman_libpod_defaults is defined or podman_libpod_config is defined
+  when: (_podman_libpod_defaults | default({}) | length > 0) or podman_libpod_config | length > 0
   become: true
   ansible.builtin.template:
     src: libpod.conf.j2

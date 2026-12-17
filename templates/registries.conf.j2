@@ -14,10 +14,9 @@
         )
     )
 %}
-{% set config = podman_registries_config | default({}) %}
 
 {#- A null removes what the defaults set. -#}
-{%- set data = defaults | combine(config, recursive=true) %}
+{%- set data = defaults | combine(podman_registries_config, recursive=true) %}
 
 {% for key, value in data.items() if value is not none %}
 {% if value is string %}

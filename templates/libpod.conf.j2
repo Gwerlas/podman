@@ -5,14 +5,8 @@
     {%- set defaults = {} -%}
 {%- endif -%}
 
-{%- if podman_libpod_config is defined -%}
-    {%- set config = podman_libpod_config -%}
-{%- else -%}
-    {%- set config = {} -%}
-{%- endif -%}
-
 {#- A null removes what the defaults set. -#}
-{%- set data = defaults | combine(config, recursive=true) %}
+{%- set data = defaults | combine(podman_libpod_config, recursive=true) %}
 
 {% for key, value in data.items() if value is not none %}
 {% if value is string %}
