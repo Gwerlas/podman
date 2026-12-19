@@ -1,5 +1,5 @@
 ---
-- name: Rootless - Users
+- name: Rootless - Create the podman users
   when: podman_create_missing_users
   vars:
     system_users: "{{ podman_users }}"
@@ -11,14 +11,14 @@
   ansible.builtin.getent:
     database: passwd
 
-- name: Rootless - Containers directories
+- name: Rootless - Create the containers directories
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/rootless/directories.yml"
 
-- name: Rootless - Subuid and Subgid files
+- name: Rootless - Create the subordinate ID files
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/rootless/subids.yml"
 
 # After the subids, never before : the first podman command a user runs settles
 # the id mapping of their namespace, and one settled without those files leaves
 # every later pull failing on "insufficient UIDs or GIDs".
-- name: Rootless - Container store
+- name: Rootless - Set up the container store
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/rootless/store.yml"

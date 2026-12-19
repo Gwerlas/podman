@@ -1,7 +1,7 @@
 ---
 # The owner's bits alone : who else enters the home is the host's choice. What
 # the user's containers need beyond the owner is the ACL entry subids.yml sets.
-- name: Rootless - User home directory
+- name: Rootless - Create the user's home directory
   become: true
   ansible.builtin.file:
     path: "{{ _podman_user_home }}"

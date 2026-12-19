@@ -1,5 +1,5 @@
 ---
-- name: Rootless - Subids
+- name: Rootless - Set the user's subordinate IDs
   when:
     - _podman_user.name != 'root'
     - _podman_user.name in ansible_facts['getent_passwd'] or 'subuid_starts' in _podman_user
