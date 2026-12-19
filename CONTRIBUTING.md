@@ -368,19 +368,19 @@ lines.
 
 ### Where a rationale lives
 
-Every artifact starts empty: a sentence earns its place when its absence would
-cost the reader something precise, not when a home can be found for it. A
-reason then lives in exactly one home, the others pointing at it. The handbook's
+A reason lives in exactly one home, the others pointing at it. The handbook's
 [Where a rationale lives][handbook-rationale] says how to choose and gives the
 three tests by deletion. This role's homes:
 
-| Home                      | What it holds                                       |
-| ------------------------- | --------------------------------------------------- |
-| Code comment              | what this line does, and under which rule           |
-| `CONTRIBUTING` / `README` | what the reader has to be able to predict or do     |
-| Commit message            | what changes, and why it is right                   |
-| Issue / merge request     | how we know: what was run, measured, tried, dropped |
-| Upstream documentation    | the rule itself, whenever the rule is not ours      |
+| Home                      | What it holds                                        |
+| ------------------------- | ---------------------------------------------------- |
+| Code comment              | what this line does, and under which rule            |
+| `CONTRIBUTING` / `README` | what the reader has to be able to predict or do      |
+| Commit message            | what changes, and why it is right                    |
+| Issue                     | the problem or the need, and why it matters          |
+| Merge request             | how we know: what was run, measured, tried, dropped  |
+| Decision record           | a lasting choice: its context, the options set aside |
+| Upstream documentation    | the rule itself, whenever the rule is not ours       |
 
 Submit your changes
 -------------------
