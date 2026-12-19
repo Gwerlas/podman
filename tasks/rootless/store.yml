@@ -66,7 +66,6 @@
   community.general.sefcontext:
     target: "{{ graphroot }}"
     substitute: "{{ labelled_reference }}"
-    state: present
   loop: "{{ _podman_graphroots.results | default([]) }}"
   loop_control:
     loop_var: _podman_found
