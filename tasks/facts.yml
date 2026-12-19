@@ -1,5 +1,5 @@
 ---
-- name: Facts - Local variables
+- name: Load the distribution's variables
   ansible.builtin.include_vars: "{{ lookup('first_found', params) }}"
   vars:
     params:
@@ -65,7 +65,7 @@
 # from the probes, not from podman_version. _podman_labels_store stays a task
 # of its own above, because podman_packages reads it through
 # _podman_packages_computed.
-- name: Facts - Global
+- name: Record the installed version and its packages
   vars:
     _podman_installed_version: >-
       {{ (_podman_version_probe.rc == 0) | ternary(_podman_version_probe.stdout.split(' ')[2], None) }}
