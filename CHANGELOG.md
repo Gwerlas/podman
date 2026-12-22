@@ -2,87 +2,103 @@
 
 **Topics**
 
-- <a href="#v0-12-0">v0\.12\.0</a>
+- <a href="#v0-13-0">v0\.13\.0</a>
     - <a href="#release-summary">Release Summary</a>
-    - <a href="#minor-changes">Minor Changes</a>
     - <a href="#breaking-changes--porting-guide">Breaking Changes / Porting Guide</a>
+- <a href="#v0-12-0">v0\.12\.0</a>
+    - <a href="#release-summary-1">Release Summary</a>
+    - <a href="#minor-changes">Minor Changes</a>
+    - <a href="#breaking-changes--porting-guide-1">Breaking Changes / Porting Guide</a>
     - <a href="#bugfixes">Bugfixes</a>
 - <a href="#v0-11-0">v0\.11\.0</a>
-    - <a href="#release-summary-1">Release Summary</a>
+    - <a href="#release-summary-2">Release Summary</a>
     - <a href="#minor-changes-1">Minor Changes</a>
     - <a href="#security-fixes">Security Fixes</a>
 - <a href="#v0-10-2">v0\.10\.2</a>
-    - <a href="#release-summary-2">Release Summary</a>
+    - <a href="#release-summary-3">Release Summary</a>
     - <a href="#bugfixes-1">Bugfixes</a>
 - <a href="#v0-10-1">v0\.10\.1</a>
-    - <a href="#release-summary-3">Release Summary</a>
+    - <a href="#release-summary-4">Release Summary</a>
     - <a href="#bugfixes-2">Bugfixes</a>
 - <a href="#v0-10-0">v0\.10\.0</a>
-    - <a href="#release-summary-4">Release Summary</a>
+    - <a href="#release-summary-5">Release Summary</a>
     - <a href="#minor-changes-2">Minor Changes</a>
-    - <a href="#breaking-changes--porting-guide-1">Breaking Changes / Porting Guide</a>
+    - <a href="#breaking-changes--porting-guide-2">Breaking Changes / Porting Guide</a>
     - <a href="#bugfixes-3">Bugfixes</a>
 - <a href="#v0-9-0">v0\.9\.0</a>
-    - <a href="#release-summary-5">Release Summary</a>
+    - <a href="#release-summary-6">Release Summary</a>
     - <a href="#minor-changes-3">Minor Changes</a>
-    - <a href="#breaking-changes--porting-guide-2">Breaking Changes / Porting Guide</a>
+    - <a href="#breaking-changes--porting-guide-3">Breaking Changes / Porting Guide</a>
     - <a href="#bugfixes-4">Bugfixes</a>
 - <a href="#v0-8-0">v0\.8\.0</a>
-    - <a href="#release-summary-6">Release Summary</a>
-    - <a href="#minor-changes-4">Minor Changes</a>
-    - <a href="#breaking-changes--porting-guide-3">Breaking Changes / Porting Guide</a>
-- <a href="#v0-7-1">v0\.7\.1</a>
     - <a href="#release-summary-7">Release Summary</a>
+    - <a href="#minor-changes-4">Minor Changes</a>
+    - <a href="#breaking-changes--porting-guide-4">Breaking Changes / Porting Guide</a>
+- <a href="#v0-7-1">v0\.7\.1</a>
+    - <a href="#release-summary-8">Release Summary</a>
     - <a href="#bugfixes-5">Bugfixes</a>
 - <a href="#v0-7-0">v0\.7\.0</a>
-    - <a href="#release-summary-8">Release Summary</a>
+    - <a href="#release-summary-9">Release Summary</a>
     - <a href="#minor-changes-5">Minor Changes</a>
 - <a href="#v0-6-0">v0\.6\.0</a>
-    - <a href="#release-summary-9">Release Summary</a>
+    - <a href="#release-summary-10">Release Summary</a>
     - <a href="#minor-changes-6">Minor Changes</a>
 - <a href="#v0-5-2">v0\.5\.2</a>
-    - <a href="#release-summary-10">Release Summary</a>
+    - <a href="#release-summary-11">Release Summary</a>
     - <a href="#minor-changes-7">Minor Changes</a>
     - <a href="#bugfixes-6">Bugfixes</a>
 - <a href="#v0-5-1">v0\.5\.1</a>
-    - <a href="#release-summary-11">Release Summary</a>
+    - <a href="#release-summary-12">Release Summary</a>
     - <a href="#bugfixes-7">Bugfixes</a>
 - <a href="#v0-5-0">v0\.5\.0</a>
-    - <a href="#release-summary-12">Release Summary</a>
-    - <a href="#minor-changes-8">Minor Changes</a>
-    - <a href="#breaking-changes--porting-guide-4">Breaking Changes / Porting Guide</a>
-- <a href="#v0-4-1">v0\.4\.1</a>
     - <a href="#release-summary-13">Release Summary</a>
+    - <a href="#minor-changes-8">Minor Changes</a>
+    - <a href="#breaking-changes--porting-guide-5">Breaking Changes / Porting Guide</a>
+- <a href="#v0-4-1">v0\.4\.1</a>
+    - <a href="#release-summary-14">Release Summary</a>
     - <a href="#bugfixes-8">Bugfixes</a>
 - <a href="#v0-4-0">v0\.4\.0</a>
-    - <a href="#release-summary-14">Release Summary</a>
+    - <a href="#release-summary-15">Release Summary</a>
     - <a href="#minor-changes-9">Minor Changes</a>
-    - <a href="#breaking-changes--porting-guide-5">Breaking Changes / Porting Guide</a>
+    - <a href="#breaking-changes--porting-guide-6">Breaking Changes / Porting Guide</a>
     - <a href="#bugfixes-9">Bugfixes</a>
 - <a href="#v0-3-3">v0\.3\.3</a>
-    - <a href="#release-summary-15">Release Summary</a>
+    - <a href="#release-summary-16">Release Summary</a>
     - <a href="#bugfixes-10">Bugfixes</a>
 - <a href="#v0-3-2">v0\.3\.2</a>
-    - <a href="#release-summary-16">Release Summary</a>
+    - <a href="#release-summary-17">Release Summary</a>
     - <a href="#bugfixes-11">Bugfixes</a>
 - <a href="#v0-3-1">v0\.3\.1</a>
-    - <a href="#release-summary-17">Release Summary</a>
+    - <a href="#release-summary-18">Release Summary</a>
     - <a href="#bugfixes-12">Bugfixes</a>
 - <a href="#v0-3-0">v0\.3\.0</a>
-    - <a href="#release-summary-18">Release Summary</a>
+    - <a href="#release-summary-19">Release Summary</a>
     - <a href="#minor-changes-10">Minor Changes</a>
 - <a href="#v0-2-0">v0\.2\.0</a>
-    - <a href="#release-summary-19">Release Summary</a>
-    - <a href="#minor-changes-11">Minor Changes</a>
-    - <a href="#breaking-changes--porting-guide-6">Breaking Changes / Porting Guide</a>
-- <a href="#v0-1-0">v0\.1\.0</a>
     - <a href="#release-summary-20">Release Summary</a>
+    - <a href="#minor-changes-11">Minor Changes</a>
+    - <a href="#breaking-changes--porting-guide-7">Breaking Changes / Porting Guide</a>
+- <a href="#v0-1-0">v0\.1\.0</a>
+    - <a href="#release-summary-21">Release Summary</a>
     - <a href="#minor-changes-12">Minor Changes</a>
+
+<a id="v0-13-0"></a>
+## v0\.13\.0
+
+<a id="release-summary"></a>
+### Release Summary
+
+Read the host in one module run\, whose results live under <code>ansible\_facts\.gwerlas\_podman</code>\.
+
+<a id="breaking-changes--porting-guide"></a>
+### Breaking Changes / Porting Guide
+
+* Read the host in one run of the <code>gwerlas\_podman\_facts</code> module\, which returns what it read under <code>ansible\_facts\.gwerlas\_podman</code>\. The <code>podman\_version</code> fact is now <code>ansible\_facts\.gwerlas\_podman\.version</code>\. The <code>podman\_packages</code> fact is gone\, as the packages are the role\'s own business\. A playbook that reads either has to follow\. \([\#41](https\://gitlab\.com/yoanncolin/ansible/roles/podman/\-/issues/41)\)
 
 <a id="v0-12-0"></a>
 ## v0\.12\.0
 
-<a id="release-summary"></a>
+<a id="release-summary-1"></a>
 ### Release Summary
 
 Give each part of the role a tag of its own\, which a run limited to <code>packages</code> feels\, and check public variables at the start of the role\.
@@ -92,7 +108,7 @@ Give each part of the role a tag of its own\, which a run limited to <code>packa
 
 * Give <code>podman\_containers\_config</code>\, <code>podman\_registries\_config</code>\, <code>podman\_storage\_config</code> and <code>podman\_libpod\_config</code> an empty default\, and declare every public variable in the argument spec\, so a variable of the wrong type fails at the start of the role\. \([\#40](https\://gitlab\.com/yoanncolin/ansible/roles/podman/\-/issues/40)\)
 
-<a id="breaking-changes--porting-guide"></a>
+<a id="breaking-changes--porting-guide-1"></a>
 ### Breaking Changes / Porting Guide
 
 * Tag the configuration <code>config</code> instead of <code>packages</code>\, so a run limited to <code>packages</code> no longer writes the configuration files\. On Debian and Ubuntu\, which start podman as they install it\, run <code>\-\-tags config\,packages</code> to keep the configuration written before the packages\. \([\#42](https\://gitlab\.com/yoanncolin/ansible/roles/podman/\-/issues/42)\)
@@ -105,7 +121,7 @@ Give each part of the role a tag of its own\, which a run limited to <code>packa
 <a id="v0-11-0"></a>
 ## v0\.11\.0
 
-<a id="release-summary-1"></a>
+<a id="release-summary-2"></a>
 ### Release Summary
 
 Keep users\' homes closed to other local users\, and let a wrapper give each caller its own options\.
@@ -123,7 +139,7 @@ Keep users\' homes closed to other local users\, and let a wrapper give each cal
 <a id="v0-10-2"></a>
 ## v0\.10\.2
 
-<a id="release-summary-2"></a>
+<a id="release-summary-3"></a>
 ### Release Summary
 
 Stop the generated units before replacing their containers on Podman older than 4\.4\.
@@ -136,7 +152,7 @@ Stop the generated units before replacing their containers on Podman older than 
 <a id="v0-10-1"></a>
 ## v0\.10\.1
 
-<a id="release-summary-3"></a>
+<a id="release-summary-4"></a>
 ### Release Summary
 
 Fix the links of the README on the Galaxy page\.
@@ -149,7 +165,7 @@ Fix the links of the README on the Galaxy page\.
 <a id="v0-10-0"></a>
 ## v0\.10\.0
 
-<a id="release-summary-4"></a>
+<a id="release-summary-5"></a>
 ### Release Summary
 
 Run containers on Quadlet units\, and keep what each distribution configures\.
@@ -161,7 +177,7 @@ Run containers on Quadlet units\, and keep what each distribution configures\.
 * Keep the development files out of the archive published on Ansible Galaxy\.
 * Stop requiring <code>jmespath</code> on the controller\. \([\#25](https\://gitlab\.com/yoanncolin/ansible/roles/podman/\-/issues/25)\)
 
-<a id="breaking-changes--porting-guide-1"></a>
+<a id="breaking-changes--porting-guide-2"></a>
 ### Breaking Changes / Porting Guide
 
 * On Gentoo\, stop writing a <code>registries\.conf</code> that makes <code>docker\.io</code> the search registry\. Set it with <code>podman\_registries\_config</code>\, or let <code>podman\_mimic\_docker</code> add it\. \([\#29](https\://gitlab\.com/yoanncolin/ansible/roles/podman/\-/issues/29)\)
@@ -189,7 +205,7 @@ Run containers on Quadlet units\, and keep what each distribution configures\.
 <a id="v0-9-0"></a>
 ## v0\.9\.0
 
-<a id="release-summary-5"></a>
+<a id="release-summary-6"></a>
 ### Release Summary
 
 Stop converging gwerlas\.system\, and make wrappers run everywhere\.
@@ -203,7 +219,7 @@ Stop converging gwerlas\.system\, and make wrappers run everywhere\.
 * Require <code>gwerlas\.system</code> 0\.21\.1\. \([\#1](https\://gitlab\.com/yoanncolin/ansible/roles/podman/\-/issues/1)\)
 * Support Debian 13 \(trixie\)\.
 
-<a id="breaking-changes--porting-guide-2"></a>
+<a id="breaking-changes--porting-guide-3"></a>
 ### Breaking Changes / Porting Guide
 
 * Stop converging <code>gwerlas\.system</code> as a dependency of the role\. \([\#2](https\://gitlab\.com/yoanncolin/ansible/roles/podman/\-/issues/2)\) The role still has to be installed\, since it provides the user management\, but a host that relied on this role to apply the whole system configuration has to converge <code>gwerlas\.system</code> itself\.
@@ -225,7 +241,7 @@ Stop converging gwerlas\.system\, and make wrappers run everywhere\.
 <a id="v0-8-0"></a>
 ## v0\.8\.0
 
-<a id="release-summary-6"></a>
+<a id="release-summary-7"></a>
 ### Release Summary
 
 Slim down the role and modernize facts access\.
@@ -236,7 +252,7 @@ Slim down the role and modernize facts access\.
 * On Gentoo\, install <code>podman\-compose</code> and use <code>nftables</code> as the default firewall driver\.
 * Write a static header\, <code>Ansible managed \- do not edit</code>\, in the generated files\, so that they no longer change from one run to the next\.
 
-<a id="breaking-changes--porting-guide-3"></a>
+<a id="breaking-changes--porting-guide-4"></a>
 ### Breaking Changes / Porting Guide
 
 * Mount the Podman socket on <code>/run/podman/podman\.sock</code>\, instead of <code>/run/docker\.sock</code>\, in the containers of the wrappers that need it\.
@@ -245,7 +261,7 @@ Slim down the role and modernize facts access\.
 <a id="v0-7-1"></a>
 ## v0\.7\.1
 
-<a id="release-summary-7"></a>
+<a id="release-summary-8"></a>
 ### Release Summary
 
 Set DBUS environment variable on service management\.
@@ -258,7 +274,7 @@ Set DBUS environment variable on service management\.
 <a id="v0-7-0"></a>
 ## v0\.7\.0
 
-<a id="release-summary-8"></a>
+<a id="release-summary-9"></a>
 ### Release Summary
 
 Rewrite image provisioning\.
@@ -272,7 +288,7 @@ Rewrite image provisioning\.
 <a id="v0-6-0"></a>
 ## v0\.6\.0
 
-<a id="release-summary-9"></a>
+<a id="release-summary-10"></a>
 ### Release Summary
 
 Enable podman login on image pull\.
@@ -285,7 +301,7 @@ Enable podman login on image pull\.
 <a id="v0-5-2"></a>
 ## v0\.5\.2
 
-<a id="release-summary-10"></a>
+<a id="release-summary-11"></a>
 ### Release Summary
 
 Retry images downloads on network failures\.
@@ -303,7 +319,7 @@ Retry images downloads on network failures\.
 <a id="v0-5-1"></a>
 ## v0\.5\.1
 
-<a id="release-summary-11"></a>
+<a id="release-summary-12"></a>
 ### Release Summary
 
 Fix the check mode\.
@@ -316,7 +332,7 @@ Fix the check mode\.
 <a id="v0-5-0"></a>
 ## v0\.5\.0
 
-<a id="release-summary-12"></a>
+<a id="release-summary-13"></a>
 ### Release Summary
 
 Add resources provisioning\.
@@ -328,7 +344,7 @@ Add resources provisioning\.
 * Provision networks \(<code>podman\_networks</code>\) and containers \(<code>podman\_containers</code>\)\, the latter as systemd services\.
 * Run the provisioning alone with the <code>provision</code> tag\.
 
-<a id="breaking-changes--porting-guide-4"></a>
+<a id="breaking-changes--porting-guide-5"></a>
 ### Breaking Changes / Porting Guide
 
 * The <code>podman\_current\_version</code> fact is now <code>podman\_version</code>\.
@@ -336,7 +352,7 @@ Add resources provisioning\.
 <a id="v0-4-1"></a>
 ## v0\.4\.1
 
-<a id="release-summary-13"></a>
+<a id="release-summary-14"></a>
 ### Release Summary
 
 Fix system users\' home dir permissions\.
@@ -349,7 +365,7 @@ Fix system users\' home dir permissions\.
 <a id="v0-4-0"></a>
 ## v0\.4\.0
 
-<a id="release-summary-14"></a>
+<a id="release-summary-15"></a>
 ### Release Summary
 
 Fix system users management\.
@@ -360,7 +376,7 @@ Fix system users management\.
 * Create the users of <code>podman\_users</code> that do not exist yet through the <code>gwerlas\.system</code> role\, unless <code>podman\_create\_missing\_users</code> is <code>false</code>\.
 * Run the rootless tasks alone with <code>tasks\_from rootless</code>\.
 
-<a id="breaking-changes--porting-guide-5"></a>
+<a id="breaking-changes--porting-guide-6"></a>
 ### Breaking Changes / Porting Guide
 
 * <code>podman\_users</code> is now a list of objects with a <code>name</code> and optional <code>home</code>\, <code>uid</code>\, <code>subuid\_starts</code>\, <code>subuid\_length</code>\, <code>subgid\_starts</code> and <code>subgid\_length</code> keys\, instead of a list of login names\.
@@ -373,7 +389,7 @@ Fix system users management\.
 <a id="v0-3-3"></a>
 ## v0\.3\.3
 
-<a id="release-summary-15"></a>
+<a id="release-summary-16"></a>
 ### Release Summary
 
 Flush handlers on subuid modification\.
@@ -386,7 +402,7 @@ Flush handlers on subuid modification\.
 <a id="v0-3-2"></a>
 ## v0\.3\.2
 
-<a id="release-summary-16"></a>
+<a id="release-summary-17"></a>
 ### Release Summary
 
 Retry packages installation on network failures\.
@@ -399,7 +415,7 @@ Retry packages installation on network failures\.
 <a id="v0-3-1"></a>
 ## v0\.3\.1
 
-<a id="release-summary-17"></a>
+<a id="release-summary-18"></a>
 ### Release Summary
 
 Fix module kernel loading\.
@@ -412,7 +428,7 @@ Fix module kernel loading\.
 <a id="v0-3-0"></a>
 ## v0\.3\.0
 
-<a id="release-summary-18"></a>
+<a id="release-summary-19"></a>
 ### Release Summary
 
 Add wrappers\.
@@ -425,7 +441,7 @@ Add wrappers\.
 <a id="v0-2-0"></a>
 ## v0\.2\.0
 
-<a id="release-summary-19"></a>
+<a id="release-summary-20"></a>
 ### Release Summary
 
 Add Gentoo support\.
@@ -435,7 +451,7 @@ Add Gentoo support\.
 
 * Support Gentoo\.
 
-<a id="breaking-changes--porting-guide-6"></a>
+<a id="breaking-changes--porting-guide-7"></a>
 ### Breaking Changes / Porting Guide
 
 * Require Ansible 2\.10 or later\.
@@ -443,7 +459,7 @@ Add Gentoo support\.
 <a id="v0-1-0"></a>
 ## v0\.1\.0
 
-<a id="release-summary-20"></a>
+<a id="release-summary-21"></a>
 ### Release Summary
 
 Initial version\.
