@@ -1,6 +1,12 @@
 ---
 # One tag of the role at a time, the way `ansible-playbook --tags` limits a run
-# on a real host. Driven by the `tagged-run` job, see .gitlab-ci.yml.
+# on a real host. Driven by the `tagged-run` job, see .gitlab-ci.yml. Each run
+# starts from a container where none of the parts has run, so an effect that
+# is there afterwards is the one of the tag, or of a part that ran by mistake.
+# The `config` probe sees both ways: present under its tag, absent under
+# another. The `users` probe only sees absent, since no job can run that tag
+# (see .gitlab-ci.yml). `packages` is only checked for the installed state,
+# since the image ships podman already.
 - name: Run the role limited to one tag
   hosts: localhost
   connection: local
@@ -9,21 +15,71 @@
     podman_wrappers:
       - name: tagged-run-probe
         image: docker.io/hello-world
+    podman_users:
+      - name: tagged-run-probe
+        subuid_starts: 700000
+        subuid_length: 1000
+    # A value the image's own file does not hold.
+    podman_libpod_config:
+      static_dir: /var/lib/containers/tagged-run-probe
   roles:
     - role: gwerlas.podman
   post_tasks:
-    # Tagged like the tasks it checks : a run limited to another tag skips it.
-    - name: Read the wrapper the tag has to write
+    # `always`: the checks run whatever the tag, since they compare each part
+    # with the tag that was asked for.
+    - name: Read what each part leaves behind
       tags:
-        - wrappers
-      ansible.builtin.stat:
-        path: /tmp/wrappers/tagged-run-probe
-      register: tagged_run_probe
+        - always
+      block:
+        - name: Read the wrapper
+          ansible.builtin.stat:
+            path: /tmp/wrappers/tagged-run-probe
+          register: _tagged_run_wrapper
 
-    - name: Check the tag wrote it
+        # The image already holds a libpod.conf, so only what the role writes
+        # in it tells the role's file from the image's. grep exits 1 on no
+        # match: any other status is an error, not an absence.
+        - name: Read the configuration
+          check_mode: false
+          changed_when: false
+          failed_when: _tagged_run_config.rc not in [0, 1]
+          ansible.builtin.command:
+            argv:
+              - grep
+              - -q
+              - tagged-run-probe
+              - /etc/containers/libpod.conf
+          register: _tagged_run_config
+
+        # Debian's useradd writes an entry of its own for a user, so the probe
+        # is the range the role is asked for.
+        - name: Read the subordinate ids
+          check_mode: false
+          changed_when: false
+          failed_when: _tagged_run_subuid.rc not in [0, 1]
+          ansible.builtin.command:
+            argv:
+              - grep
+              - -q
+              - "^tagged-run-probe:700000:1000$"
+              - /etc/subuid
+          register: _tagged_run_subuid
+
+        - name: Read the podman command
+          ansible.builtin.stat:
+            path: /usr/bin/podman
+          register: _tagged_run_packages
+
+    - name: Check each tag ran its part and no other
       tags:
-        - wrappers
+        - always
       ansible.builtin.assert:
         that:
-          - tagged_run_probe.stat.exists
-        fail_msg: the wrappers tag ran without writing its wrapper
+          - _tagged_run_wrapper.stat.exists == ('wrappers' in ansible_run_tags)
+          - (_tagged_run_config.rc == 0) == ('config' in ansible_run_tags)
+          - (_tagged_run_subuid.rc == 0) == ('users' in ansible_run_tags)
+          # Installed state: the image ships podman, so this holds before the
+          # run too and cannot tell that `packages` ran, only that it left
+          # podman installed.
+          - _tagged_run_packages.stat.exists or 'packages' not in ansible_run_tags
+        fail_msg: a tag ran another part than its own, or did not run its own

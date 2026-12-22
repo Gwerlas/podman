@@ -190,17 +190,17 @@ changelog-release:
   script: jobs/changelog-release
 
 # Molecule converges the whole role, never one tag of it, so a tag that stops
-# working on its own ships through a green pipeline. Two of them run alone here,
-# in a container, since they only touch what a container has : `users` and
-# `packages` need a real host, see CONTRIBUTING.md. The Debian variant of the
-# image because the role supports no Alpine host.
-tagged-run:
+# working on its own ships through a green pipeline. Each part that can run in
+# a container does here, alone: `wrappers` and `provision` as the image's own
+# user, `config` and `packages` as root, which they need. `users` is left out:
+# the image lacks `python3-apt`, which the package facts it reads need, and
+# `acl`, which its subordinate-id step calls. `services` is left out too: it needs
+# systemd as PID 1, which a container lacks, so its tasks would skip and show
+# nothing. The `tags` job below still covers the place of those two in the
+# list. The Debian variant of the image because the role supports no Alpine
+# host.
+.tagged-run:
   image: gwerlas/ansible:debian
-  parallel:
-    matrix:
-      - TAG:
-          - wrappers
-          - provision
   rules:
     - *on-default-branch
     - changes:
@@ -225,23 +225,43 @@ tagged-run:
   script:
     - ansible-playbook -i localhost, tests/tagged-run.yml --tags "$TAG"
 
-# The tag list is a promise: README.md names each tag, and a run limited to one
-# of them has to find its part. No task may sit under no tag or under two.
+tagged-run:
+  extends: .tagged-run
+  parallel:
+    matrix:
+      - TAG:
+          - wrappers
+          - provision
+
+tagged-run-root:
+  extends: .tagged-run
+  image:
+    name: gwerlas/ansible:debian
+    docker:
+      user: root
+  parallel:
+    matrix:
+      - TAG:
+          - config
+          - packages
+
+# The tag list is a promise: README.md says what each tag does, and a run
+# limited to one of them has to find its part. No task may sit under no tag or
+# under two. The expected list is in the script.
 tags:
-  image: gwerlas/ansible:debian
+  extends: .tagged-run
   rules:
     - *on-default-branch
     - changes:
         compare_to: refs/heads/main
         paths:
           - .gitlab-ci.yml
+          - defaults/**/*
           - jobs/check-tags
+          - meta/**/*
           - tasks/**/*
           - tests/**/*
-  before_script:
-    - ansible-galaxy install -r requirements.yml
-    - mkdir -p "$HOME/.ansible/roles"
-    - ln -sfn "$CI_PROJECT_DIR" "$HOME/.ansible/roles/gwerlas.podman"
+          - vars/**/*
   script: jobs/check-tags
 
 import:

@@ -224,8 +224,9 @@ once, in `.config/molecule/config.yml`, which Molecule merges under each
 scenario's `molecule.yml`.
 
 A scenario always converges the whole role, so none of them runs a tag on its
-own. The `tagged-run` job does, for `wrappers` and `provision`, in a container ;
-reproduce it with the image it uses :
+own. The `tagged-run` job does, for `wrappers` and `provision`, in a container,
+and `tagged-run-root` does for `config` and `packages`, in the same image as
+root, which they need. Reproduce the first with the image it uses :
 
 ```sh
 podman run --rm -v "$PWD":/role:Z -w /role gwerlas/ansible:debian sh -c '
@@ -234,15 +235,20 @@ podman run --rm -v "$PWD":/role:Z -w /role gwerlas/ansible:debian sh -c '
   ansible-playbook -i localhost, tests/tagged-run.yml --tags wrappers'
 ```
 
-`config`, `services`, `users` and `packages` are not in that job : they need a
-host where `become`, systemd and the package manager work, which a container is
-not. A change to what those tags run is checked by limiting a converge to them
-by hand.
+`users` is in neither job : the image lacks `python3-apt`, which the package
+facts it reads need, and `acl`, which its subordinate-id step calls. `services`
+needs systemd as PID 1, which the container lacks, so its tasks would skip and
+show nothing. A change to what those tags run is checked by limiting a converge
+to them by hand. Each run checks that the wrapper, the configuration and the
+subordinate ids appear only when their own tag was asked for, and that podman is
+installed after `packages`. The image ships podman, so that last check cannot
+tell that `packages` ran.
 
 The `tags` job checks the list itself, with `jobs/check-tags`, which needs no
-host : the role has the tags `README.md` lists and `always`, and each of its
-tasks carries exactly one. A new part of the role gets a tag on its import in
-`tasks/main.yml`, and a line in that script.
+host : the script holds its own copy of the tags and reads no README, and each
+task of the role carries exactly one. A new part of the role gets a tag on its
+import in `tasks/main.yml`, a line in that script, and one in the README's
+"Tags" list.
 
 `default` boots every platform this role supports. Comment out what you don't
 need in a scenario's `molecule.yml` while developing : a full run is thirteen
