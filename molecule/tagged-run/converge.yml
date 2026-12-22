@@ -1,0 +1,7 @@
+---
+# Run by side_effect.yml with `--tags`, never by Molecule's converge step: the
+# scenario's sequence has none.
+- name: Apply the role
+  hosts: all
+  roles:
+    - role: gwerlas.podman

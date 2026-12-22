@@ -213,7 +213,8 @@ changelog-release:
 # the image lacks `python3-apt`, which the package facts it reads need, and
 # `acl`, which its subordinate-id step calls. `services` is left out too: it needs
 # systemd as PID 1, which a container lacks, so its tasks would skip and show
-# nothing. The `tags` job below still covers the place of those two in the
+# nothing. The `tagged-run` Molecule scenario runs those two on a VM, which no
+# pipeline runs. The `tags` job below covers the place of those two in the
 # list. The Debian variant of the image because the role supports no Alpine
 # host.
 .tagged-run:

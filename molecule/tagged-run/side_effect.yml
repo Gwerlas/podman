@@ -1,0 +1,176 @@
+---
+# Each tag is applied to the host alone, in the order of the parts that need the
+# one before: `users` needs the `acl` package, which `packages` installs. After
+# each run, a play of probes says which parts ran. The host never had a full run.
+- name: Apply config and packages alone
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Run the role limited to config and packages
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - -i
+          - "{{ lookup('ansible.builtin.env', 'MOLECULE_INVENTORY_FILE') }}"
+          - --tags
+          - config,packages
+          - "{{ playbook_dir }}/converge.yml"
+      changed_when: true
+
+- name: Probe after config and packages
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Read the subordinate ids
+      changed_when: false
+      failed_when: _tagged_subids.rc not in [0, 1]
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -h
+          - "^tagged:700000:1000$"
+          - /etc/subuid
+          - /etc/subgid
+      register: _tagged_subids
+
+    - name: Read the socket link
+      ansible.builtin.find:
+        paths: /home/tagged/.config/systemd/user/sockets.target.wants
+        patterns: podman.socket
+        # The link is a symbolic one, which `find` skips by default.
+        file_type: any
+      register: _tagged_socket
+
+    - name: Read the Docker environment file
+      ansible.builtin.stat:
+        path: /etc/profile.d/podman.sh
+      register: _tagged_profile
+
+    - name: Check only config and packages ran
+      ansible.builtin.assert:
+        that:
+          - "'podman' in ansible_facts.packages"
+          - _tagged_subids.rc == 1
+          - _tagged_socket.matched == 0
+          - not _tagged_profile.stat.exists
+        fail_msg: a tag ran another part than its own, or did not run its own
+
+- name: Apply users alone
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Run the role limited to users
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - -i
+          - "{{ lookup('ansible.builtin.env', 'MOLECULE_INVENTORY_FILE') }}"
+          - --tags
+          - users
+          - "{{ playbook_dir }}/converge.yml"
+      changed_when: true
+
+- name: Probe after users
+  hosts: all
+  become: true
+  tasks:
+    # grep exits 1 on no match, and prints a count of 0: any other status is an
+    # error, not an absence.
+    - name: Read the subordinate ids
+      changed_when: false
+      failed_when: _tagged_subids.rc not in [0, 1]
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -c
+          - "^tagged:700000:1000$"
+          - "{{ item }}"
+      loop:
+        - /etc/subuid
+        - /etc/subgid
+      register: _tagged_subids
+
+    - name: Read the access list of the home
+      changed_when: false
+      ansible.builtin.command:
+        argv:
+          - getfacl
+          - --omit-header
+          - /home/tagged
+      register: _tagged_acl
+
+    - name: Read the lingering
+      changed_when: false
+      ansible.builtin.command:
+        argv:
+          - loginctl
+          - show-user
+          - tagged
+          - --property=Linger
+      register: _tagged_linger
+
+    - name: Read the socket link
+      ansible.builtin.find:
+        paths: /home/tagged/.config/systemd/user/sockets.target.wants
+        patterns: podman.socket
+        # The link is a symbolic one, which `find` skips by default.
+        file_type: any
+      register: _tagged_socket
+
+    - name: Read the Docker environment file
+      ansible.builtin.stat:
+        path: /etc/profile.d/podman.sh
+      register: _tagged_profile
+
+    - name: Check users ran and services did not
+      ansible.builtin.assert:
+        that:
+          - _tagged_subids.results | map(attribute='stdout') | list == ['1', '1']
+          - "'user:700000:--x' in _tagged_acl.stdout_lines"
+          - _tagged_linger.stdout == 'Linger=yes'
+          - _tagged_socket.matched == 0
+          - not _tagged_profile.stat.exists
+        fail_msg: a tag ran another part than its own, or did not run its own
+
+- name: Apply services alone
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Run the role limited to services
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - -i
+          - "{{ lookup('ansible.builtin.env', 'MOLECULE_INVENTORY_FILE') }}"
+          - --tags
+          - services
+          - "{{ playbook_dir }}/converge.yml"
+      changed_when: true
+
+- name: Probe after services
+  hosts: all
+  become: true
+  tasks:
+
+    - name: Read the socket link
+      ansible.builtin.find:
+        paths: /home/tagged/.config/systemd/user/sockets.target.wants
+        patterns: podman.socket
+        # The link is a symbolic one, which `find` skips by default.
+        file_type: any
+      register: _tagged_socket
+
+    - name: Read the Docker environment file
+      ansible.builtin.slurp:
+        src: /etc/profile.d/podman.sh
+      register: _tagged_profile
+
+    - name: Check services ran
+      ansible.builtin.assert:
+        that:
+          - _tagged_socket.matched == 1
+          - "'DOCKER_HOST' in (_tagged_profile.content | b64decode)"
+        fail_msg: the services tag left no socket link or no Docker environment

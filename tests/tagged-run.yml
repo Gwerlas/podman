@@ -4,9 +4,9 @@
 # starts from a container where none of the parts has run, so an effect that
 # is there afterwards is the one of the tag, or of a part that ran by mistake.
 # The `config` probe sees both ways: present under its tag, absent under
-# another. The `users` probe only sees absent, since no job can run that tag
-# (see .gitlab-ci.yml). `packages` is only checked for the installed state,
-# since the image ships podman already.
+# another. The `users` probe only sees absent, since no job can run that tag:
+# the `tagged-run` Molecule scenario does (see .gitlab-ci.yml). `packages` is
+# only checked for the installed state, since the image ships podman already.
 - name: Run the role limited to one tag
   hosts: localhost
   connection: local

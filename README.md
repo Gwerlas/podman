@@ -134,7 +134,9 @@ You can filter on some specific tasks using this tags :
 - `provision` : Provisioned containers, images and networks
 - `services` : The Docker socket and environment, with `podman_mimic_docker`.
   The `docker` symlink stays under `packages`
-- `users` : Rootless directories, subgids and subuids
+- `users` : Rootless directories, subgids and subuids. It needs the `acl`
+  package, which `packages` installs: on a host where `packages` never ran, run
+  it first
 - `wrappers` : [Wrappers](#wrappers)
 
 On Debian and Ubuntu, run `config` with `packages` (`--tags config,packages`):

@@ -1,0 +1,10 @@
+---
+# `system` turns lingering on, which `users` has to do and the probes look for.
+# Debian's `useradd` writes a subordinate range of its own, so the probes look
+# for this one.
+podman_users:
+  - name: tagged
+    system: true
+    subuid_starts: 700000
+    subuid_length: 1000
+podman_mimic_docker: true

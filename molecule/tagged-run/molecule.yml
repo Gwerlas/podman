@@ -1,0 +1,43 @@
+---
+dependency:
+  name: galaxy
+  # ansible-galaxy refuses to write over a role directory that already exists,
+  # and gives up rather than replacing it — so a version bump in
+  # requirements.yml stops the run until someone deletes the cached copy.
+  options:
+    force: true
+driver:
+  name: default
+# One Debian host: the `tagged-run` jobs cannot run `users` and `services`
+# in a container, and a VM can.
+platforms:
+  - name: trixie
+    groups:
+      - debian_like
+      - debian
+    memory: 2
+provisioner:
+  name: ansible
+  # side_effect.yml hands the same inventory to the nested ansible-playbook.
+  inventory:
+    links:
+      group_vars: group_vars/
+  playbooks:
+    create: ../default/create.yml
+    destroy: ../default/destroy.yml
+    prepare: ../shared/prepare.yml
+verifier:
+  name: ansible
+# Written out in full: the role is never converged whole here, so there is
+# nothing for `syntax`, `idempotence`, `check` or `verify` to look at. The
+# probes of side_effect.yml are the checks.
+scenario:
+  test_sequence:
+    - dependency
+    - cleanup
+    - destroy
+    - create
+    - prepare
+    - side_effect
+    - cleanup
+    - destroy

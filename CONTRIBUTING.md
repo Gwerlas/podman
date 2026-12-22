@@ -81,12 +81,13 @@ When a platform enters and leaves the list is the handbook's
 `platforms.yml` and `meta/main.yml` at once, the sync script doing the second.
 
 `default` holds the one-line `create.yml` and `destroy.yml` that import the
-collection's playbooks by name; `mimic-docker` and `upgrade` name them in
-`provisioner.playbooks`, and the scenarios linked to `default`'s `molecule.yml`
-link them. `molecule/shared/prepare.yml` is the shared preparation: `default`,
-`service` and `wrapper` link theirs to it, `mimic-docker` names it, and
-`closed-home` and `upgrade` import it before preparing more. Molecule ignores
-`molecule/shared/` as a scenario because it carries no `molecule.yml`.
+collection's playbooks by name; `mimic-docker`, `tagged-run` and `upgrade` name
+them in `provisioner.playbooks`, and the scenarios linked to `default`'s
+`molecule.yml` link them. `molecule/shared/prepare.yml` is the shared
+preparation: `default`, `service` and `wrapper` link theirs to it,
+`mimic-docker` and `tagged-run` name it, and `closed-home` and `upgrade` import
+it before preparing more. Molecule ignores `molecule/shared/` as a scenario
+because it carries no `molecule.yml`.
 
 `prepare.yml` stays minimal on purpose : it imports the collection's
 preparation, then enables EPEL on Enterprise Linux and accepts the testing
@@ -217,16 +218,26 @@ containers run there, under `--userns keep-id` too :
 molecule test -s closed-home
 ```
 
-Every scenario runs Molecule's `check` step after `idempotence` : the role
-converges in check mode on the host it just set up, as the handbook's
-[Dry-run a host already set up][handbook-dry-run] asks. The sequence is set
-once, in `.config/molecule/config.yml`, which Molecule merges under each
-scenario's `molecule.yml`.
+Test that a run limited to `users`, then to `services`, runs its part and no
+other, on a host that never had a full run :
 
-A scenario always converges the whole role, so none of them runs a tag on its
-own. The `tagged-run` job does, for `wrappers` and `provision`, in a container,
-and `tagged-run-root` does for `config` and `packages`, in the same image as
-root, which they need. Reproduce the first with the image it uses :
+```sh
+molecule test -s tagged-run
+```
+
+Every scenario but `tagged-run` runs Molecule's `check` step after
+`idempotence` : the role converges in check mode on the host it just set up, as
+the handbook's [Dry-run a host already set up][handbook-dry-run] asks. The
+sequence is set once, in `.config/molecule/config.yml`, which Molecule merges
+under each scenario's `molecule.yml`. `tagged-run` writes its own sequence,
+which converges the role by tag and never whole, so it has no `idempotence` to
+follow.
+
+The other scenarios converge the whole role, so none of them runs a tag on its
+own. Four tags run alone in a container : the `tagged-run` job does it for
+`wrappers` and `provision`, and `tagged-run-root` does for `config` and
+`packages`, in the same image as root, which they need. Reproduce the first with
+the image it uses :
 
 ```sh
 podman run --rm -v "$PWD":/role:Z -w /role gwerlas/ansible:debian sh -c '
@@ -238,11 +249,12 @@ podman run --rm -v "$PWD":/role:Z -w /role gwerlas/ansible:debian sh -c '
 `users` is in neither job : the image lacks `python3-apt`, which the package
 facts it reads need, and `acl`, which its subordinate-id step calls. `services`
 needs systemd as PID 1, which the container lacks, so its tasks would skip and
-show nothing. A change to what those tags run is checked by limiting a converge
-to them by hand. Each run checks that the wrapper, the configuration and the
-subordinate ids appear only when their own tag was asked for, and that podman is
-installed after `packages`. The image ships podman, so that last check cannot
-tell that `packages` ran.
+show nothing. The `tagged-run` scenario runs those two on a VM : `config` and
+`packages` first, which install `acl`, then `users`, then `services`, each in a
+run of its own, with probes of the host after each. Each job run checks that the
+wrapper, the configuration and the subordinate ids appear only when their own
+tag was asked for, and that podman is installed after `packages`. The image
+ships podman, so that last check cannot tell that `packages` ran.
 
 The `tags` job checks the list itself, with `jobs/check-tags`, which needs no
 host : the script holds its own copy of the tags and reads no README, and each
@@ -412,11 +424,11 @@ Everything is written in English, as the [handbook][handbook] asks, and commits
 follow [Git][handbook-git]: atomic, with their tests and documentation in the
 same commit, and the issue referenced from the body only.
 
-A change extends the molecule scenario that fits: an existing one where it
-does, `mimic-docker` for anything about the `docker` command, `service` for the
+A change extends the molecule scenario that fits: an existing one where it does,
+`mimic-docker` for anything about the `docker` command, `service` for the
 rootless units, `wrapper` for the scripts in `podman_wrappers_path`,
-`closed-home` for what the role does to a user's home, `default` for the role's
-own defaults.
+`closed-home` for what the role does to a user's home, `tagged-run` for what a
+tag runs, `default` for the role's own defaults.
 
 Changelog
 ---------
