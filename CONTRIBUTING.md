@@ -250,6 +250,15 @@ task of the role carries exactly one. A new part of the role gets a tag on its
 import in `tasks/main.yml`, a line in that script, and one in the README's
 "Tags" list.
 
+What the role reads from a host is read by one module,
+`library/gwerlas_podman_facts.py`, which runs on the target : keep it to the
+Python of the oldest platform the scenarios boot. Its tests answer for the host
+with a table of commands and run without one, in the `unit` job :
+
+```sh
+python3 -m unittest discover -s tests/unit
+```
+
 `default` boots every platform this role supports. Comment out what you don't
 need in a scenario's `molecule.yml` while developing : a full run is thirteen
 VMs.

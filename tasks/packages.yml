@@ -1,6 +1,6 @@
 ---
 - name: Packages - Load variables
-  when: podman_packages is undefined
+  when: ansible_facts.gwerlas_podman is undefined
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/facts.yml"
 
 - name: Packages - Configuration
@@ -13,35 +13,19 @@
 # EPEL, and which repositories a host trusts is the operator's call, not this
 # role's. Say that, rather than let the package manager stop on "No package
 # available" naming a package the user never spelled out.
-- name: Packages - Compose on Enterprise Linux
-  when:
-    - podman_compose_install | bool
-    - ansible_facts.os_family == "RedHat"
-    - "'compose' in _podman_package_groups"
-  block:
-    # `list`, not `list --available` : the latter finds nothing once the
-    # package is installed, and every converge after the first would fail.
-    - name: Packages - Look for the compose packages
-      check_mode: false
-      changed_when: false
-      failed_when: false
-      ansible.builtin.command:
-        cmd: dnf list {{ _podman_package_groups.compose | join(' ') }}
-      register: _podman_compose_lookup
-
-    - name: Packages - Refuse a compose package no repository provides
-      when: _podman_compose_lookup.rc != 0
-      ansible.builtin.fail:
-        msg: >-
-          {{ _podman_package_groups.compose | join(', ') }} is in none of the enabled
-          repositories. On Enterprise Linux it comes from EPEL, which this role
-          does not enable for You : install epel-release, or set
-          podman_compose_install to false.
+- name: Packages - Refuse a compose package no repository provides
+  when: ansible_facts.gwerlas_podman.packages_found is false
+  ansible.builtin.fail:
+    msg: >-
+      {{ _podman_packages_to_look_up | join(', ') }} is in none of the enabled
+      repositories. On Enterprise Linux it comes from EPEL, which this role
+      does not enable for You : install epel-release, or set
+      podman_compose_install to false.
 
 - name: Packages
   become: true
   ansible.builtin.package:
-    name: "{{ podman_packages }}"
+    name: "{{ _podman_packages }}"
   register: _podman_install
   until: _podman_install.failed == false
   retries: "{{ podman_retries }}"

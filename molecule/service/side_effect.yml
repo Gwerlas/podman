@@ -44,7 +44,7 @@
           - _podman_nginx_after.State.Running
 
     - name: Read the regenerated unit
-      when: podman_version is version('4.4', '<')
+      when: ansible_facts.gwerlas_podman.version is version('4.4', '<')
       become: true
       become_user: nginx
       environment:
@@ -56,7 +56,7 @@
       register: _podman_replaced_unit
 
     - name: Check systemd owns the replacement without an automatic restart
-      when: podman_version is version('4.4', '<')
+      when: ansible_facts.gwerlas_podman.version is version('4.4', '<')
       vars:
         _podman_named_after: "{{ _podman_services_after.containers | selectattr('Name', 'eq', 'named') | first }}"
       ansible.builtin.assert:

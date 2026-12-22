@@ -98,10 +98,15 @@ If You want it, play it yourself, it may help You to prepare your node :
 Facts
 -----
 
-Defined facts of this role :
+The role reads your nodes in one run of its `gwerlas_podman_facts` module, and
+returns what it read under `ansible_facts.gwerlas_podman` :
 
-- `podman_version`
-- `podman_packages`
+- `version` : the installed version of Podman, `null` when there is none ;
+- `expected_version` : the installed version, else the one Portage would install
+  on Gentoo, else an empty string ;
+- `docker_is_real` : whether the `docker` command is Docker, not Podman's own ;
+- `packages_found` : whether the compose package is in a repository, on
+  Enterprise Linux with `podman_compose_install` ; `null` elsewhere.
 
 You can get the facts only, without doing any changes on your nodes :
 
@@ -116,7 +121,7 @@ You can get the facts only, without doing any changes on your nodes :
 
     - name: Display
       ansible.builtin.debug:
-        var: podman_packages
+        var: ansible_facts.gwerlas_podman.version
 ```
 
 Tags

@@ -39,6 +39,6 @@ _podman_storage_base_podman6:
 _podman_storage_base: >-
   {{
     _podman_storage_base_podman6
-    if _podman_expected_version is version('6', '>=')
+    if ansible_facts.gwerlas_podman.expected_version is version('6', '>=')
     else _podman_storage_base_podman5
   }}

@@ -1,0 +1,2 @@
+breaking_changes:
+  - Read the host in one run of the ``gwerlas_podman_facts`` module, which returns what it read under ``ansible_facts.gwerlas_podman``. The ``podman_version`` fact is now ``ansible_facts.gwerlas_podman.version``. The ``podman_packages`` fact is gone, as the packages are the role's own business. A playbook that reads either has to follow. (`#41 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/41>`__)

@@ -19,12 +19,32 @@ _podman_package_groups:
   # packages it.
   selinux: []
 
-_podman_packages_computed: |
+# Only the container store needs a context from us : podman labels the layers
+# container_file_t itself, and asks of its graphroot only that it not be
+# default_t, where a container cannot map its own libc.
+_podman_labels_store: >-
+  {{
+    ansible_facts.selinux.status | default('disabled') == 'enabled'
+    and podman_users | length > 0
+  }}
+
+# The packages the facts module looks up in the repositories : the compose ones
+# on Enterprise Linux, where they come from a repository the operator may not
+# have enabled.
+_podman_packages_to_look_up: >-
+  {{
+    (podman_compose_install | bool
+     and ansible_facts.os_family == 'RedHat'
+     and 'compose' in _podman_package_groups)
+    | ternary(_podman_package_groups.compose | default([]), [])
+  }}
+
+_podman_packages: |
   {{
     _podman_package_groups.podman +
     ((podman_users | length > 0 and 'rootless' in _podman_package_groups)
      | ternary(_podman_package_groups.rootless, [])) +
-    ((_podman_labels_store | default(false) | bool and 'selinux' in _podman_package_groups)
+    ((_podman_labels_store | bool and 'selinux' in _podman_package_groups)
      | ternary(_podman_package_groups.selinux, [])) +
     ((podman_compose_install and 'compose' in _podman_package_groups)
      | ternary(_podman_package_groups.compose, [])) +
@@ -67,12 +87,12 @@ _podman_containers: >-
 # and maintains systemd services using Podman."
 # https://github.com/containers/podman/releases/tag/v4.4.0
 # Below it, or without systemd to run the generator, the units come from
-# `podman generate systemd`. podman_version is null until packages.yml has
+# `podman generate systemd`. The version is null until packages.yml has
 # installed podman.
 _podman_quadlet: >-
   {{
     ansible_facts.service_mgr == 'systemd' and
-    (podman_version | default('0', true)) is version('4.4', '>=')
+    (ansible_facts.gwerlas_podman.version | default('0', true)) is version('4.4', '>=')
   }}
 
 # The units of the container in `_podman_container`, the loop variable of

@@ -2,6 +2,6 @@
 - name: Rebuild
   become: true
   community.general.portage:
-    package: "{{ podman_packages }}"
+    package: "{{ _podman_packages }}"
     newuse: true
     deep: true

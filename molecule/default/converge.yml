@@ -14,7 +14,7 @@
     - name: Check the version fact caught up with the install
       ansible.builtin.assert:
         that:
-          - podman_version == podman_info.podman_system_info.version.Version
+          - ansible_facts.gwerlas_podman.version == podman_info.podman_system_info.version.Version
         fail_msg: >-
-          fact={{ podman_version }}
+          fact={{ ansible_facts.gwerlas_podman.version }}
           installed={{ podman_info.podman_system_info.version.Version }}
