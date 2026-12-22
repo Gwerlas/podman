@@ -234,9 +234,15 @@ podman run --rm -v "$PWD":/role:Z -w /role gwerlas/ansible:debian sh -c '
   ansible-playbook -i localhost, tests/tagged-run.yml --tags wrappers'
 ```
 
-`users` and `packages` are not in that job : they need a host where `become`
-and the package manager work, which a container is not. A change to what those
-two tags run is checked by limiting a converge to them by hand.
+`config`, `services`, `users` and `packages` are not in that job : they need a
+host where `become`, systemd and the package manager work, which a container is
+not. A change to what those tags run is checked by limiting a converge to them
+by hand.
+
+The `tags` job checks the list itself, with `jobs/check-tags`, which needs no
+host : the role has the tags `README.md` lists and `always`, and each of its
+tasks carries exactly one. A new part of the role gets a tag on its import in
+`tasks/main.yml`, and a line in that script.
 
 `default` boots every platform this role supports. Comment out what you don't
 need in a scenario's `molecule.yml` while developing : a full run is thirteen

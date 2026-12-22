@@ -124,10 +124,18 @@ Tags
 
 You can filter on some specific tasks using this tags :
 
-- `packages` : Packages, and the configuration written before them
+- `config` : The configuration files
+- `packages` : Packages
 - `provision` : Provisioned containers, images and networks
+- `services` : The Docker socket and environment, with `podman_mimic_docker`.
+  The `docker` symlink stays under `packages`
 - `users` : Rootless directories, subgids and subuids
 - `wrappers` : [Wrappers](#wrappers)
+
+On Debian and Ubuntu, run `config` with `packages` (`--tags config,packages`):
+the role writes the configuration before it installs podman, and a run of
+`packages` alone installs it with none, so its first start settles the store
+without it (see [the storage configuration](#storage)).
 
 Check mode
 ----------
@@ -496,8 +504,10 @@ podman 6 then applies to everyone. When Portage cannot resolve podman and none
 is installed, the role stops and says so, rather than guess a version.
 
 The role writes its configuration before it installs podman, so the rootful
-store is created under it. An Ubuntu 24.04 host provisioned before that has a
-store that recorded no driver, and refuses the one this file names —
+store is created under it, as long as a run holds the `config` and `packages`
+tags together: limited to `packages`, it installs podman first. An Ubuntu 24.04
+host provisioned before that, or by a run of `packages` alone, has a store that
+recorded no driver, and refuses the one this file names —
 `database configuration mismatch`. `podman system reset` recreates that store,
 and deletes its containers and images with it.
 

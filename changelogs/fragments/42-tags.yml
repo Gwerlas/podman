@@ -1,0 +1,4 @@
+breaking_changes:
+  - Tag the configuration ``config`` instead of ``packages``, so a run limited to ``packages`` no longer writes the configuration files. On Debian and Ubuntu, which start podman as they install it, run ``--tags config,packages`` to keep the configuration written before the packages. (`#42 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/42>`__)
+bugfixes:
+  - Tag the Docker socket and environment ``services``, so a run limited to a tag no longer skips them by having none. (`#42 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/42>`__)

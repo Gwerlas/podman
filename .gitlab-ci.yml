@@ -225,6 +225,25 @@ tagged-run:
   script:
     - ansible-playbook -i localhost, tests/tagged-run.yml --tags "$TAG"
 
+# The tag list is a promise: README.md names each tag, and a run limited to one
+# of them has to find its part. No task may sit under no tag or under two.
+tags:
+  image: gwerlas/ansible:debian
+  rules:
+    - *on-default-branch
+    - changes:
+        compare_to: refs/heads/main
+        paths:
+          - .gitlab-ci.yml
+          - jobs/check-tags
+          - tasks/**/*
+          - tests/**/*
+  before_script:
+    - ansible-galaxy install -r requirements.yml
+    - mkdir -p "$HOME/.ansible/roles"
+    - ln -sfn "$CI_PROJECT_DIR" "$HOME/.ansible/roles/gwerlas.podman"
+  script: jobs/check-tags
+
 import:
   stage: deploy
   image: gwerlas/ansible

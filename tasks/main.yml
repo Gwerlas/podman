@@ -8,11 +8,11 @@
 
 # The configuration before the packages : Debian's and Ubuntu's start podman
 # as they install it, and the first run creates the rootful store under
-# whatever configuration exists, pinning the graph driver it finds there. It
-# carries the packages tag so a run limited to that tag keeps the order.
+# whatever configuration exists, pinning the graph driver it finds there. A run
+# limited to `packages` skips it: on those hosts, run `config` first.
 - name: Configuration
   tags:
-    - packages
+    - config
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/config.yml"
 
 - name: Packages
@@ -27,9 +27,11 @@
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/rootless.yml"
 
 - name: Services
+  tags:
+    - services
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/services.yml"
 
-- name: Provision the resources 
+- name: Provision the resources
   tags:
     - provision
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/provision.yml"

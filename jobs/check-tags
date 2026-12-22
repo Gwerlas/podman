@@ -1,0 +1,42 @@
+#!/bin/sh
+# Fail when the role's tags are not the list below, or when a task of the role
+# carries no tag or two of them. Needs the role installed as gwerlas.podman,
+# which the `tags` job does before it calls this script.
+#
+# `--list-tasks` resolves the imports without connecting to a host, so this
+# needs no privilege and covers the parts the tagged-run jobs cannot run. It
+# does not see a task an `include_tasks` brings in (the per-package-manager
+# file of tasks/packages.yml), nor a handler: those inherit the tag of their
+# import at run time, which this check does not show.
+set -eu
+
+cd "$(dirname "$0")/.."
+
+# The role's own copy of its tags: one per subsystem, so a new part is added
+# here. `always` is the cross-cutting one: the facts every part reads.
+expected="always config packages provision services users wrappers"
+
+tasks=$(ansible-playbook -i localhost, tests/tagged-run.yml --list-tasks |
+  grep 'gwerlas.podman : ')
+
+listed=$(echo "$tasks" | sed 's/.*TAGS: \[\(.*\)\]/\1/' | tr -d ' ' |
+  tr ',' '\n' | sort -u | tr '\n' ' ' | sed 's/ $//')
+
+status=0
+
+if [ "$listed" != "$expected" ]; then
+  echo "The role's tags are: $listed" >&2
+  echo "They should be:      $expected" >&2
+  status=1
+fi
+
+# A task under no tag is skipped by any limited run; one under two tags runs
+# in the part of another.
+bad=$(echo "$tasks" | grep -v 'TAGS: \[[a-z]\+\]$' || true)
+if [ -n "$bad" ]; then
+  echo "Tasks that do not carry exactly one tag:" >&2
+  echo "$bad" >&2
+  status=1
+fi
+
+exit "$status"
