@@ -150,6 +150,28 @@ releases:
       - 59-closed-homes.yml
       - 60-wrapper-script.yml
     release_date: '2026-12-17'
+  0.12.0:
+    changes:
+      breaking_changes:
+        - Tag the configuration ``config`` instead of ``packages``, so a run limited
+          to ``packages`` no longer writes the configuration files. On Debian and
+          Ubuntu, which start podman as they install it, run ``--tags config,packages``
+          to keep the configuration written before the packages. (`#42 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/42>`__)
+      bugfixes:
+        - Tag the Docker socket and environment ``services``, so a run limited to
+          a tag no longer skips them by having none. (`#42 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/42>`__)
+      minor_changes:
+        - Give ``podman_containers_config``, ``podman_registries_config``, ``podman_storage_config``
+          and ``podman_libpod_config`` an empty default, and declare every public
+          variable in the argument spec, so a variable of the wrong type fails at
+          the start of the role. (`#40 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/40>`__)
+      release_summary: Give each part of the role a tag of its own, which a run limited
+        to ``packages`` feels, and check public variables at the start of the role.
+    fragments:
+      - 0.12.0.yml
+      - 40-defaults-argument-specs.yml
+      - 42-tags.yml
+    release_date: '2026-12-22'
   0.2.0:
     changes:
       breaking_changes:
