@@ -240,11 +240,10 @@ own. Four tags run alone in a container : the `tagged-run` job does it for
 the image it uses :
 
 ```sh
-podman run --rm -v "$PWD":/role:Z -w /role gwerlas/ansible:debian sh -c '
-  ansible-galaxy install -r requirements.yml
-  mkdir -p ~/.ansible/roles && ln -sfn "$PWD" ~/.ansible/roles/gwerlas.podman
-  ansible-playbook -i localhost, tests/tagged-run.yml --tags wrappers'
+podman run --rm -v "$PWD":/role:Z -e TAG=wrappers gwerlas/ansible:debian /role/jobs/tagged-run
 ```
+
+Run it in that image only: the playbook converges `localhost`.
 
 `users` is in neither job : the image lacks `python3-apt`, which the package
 facts it reads need, and `acl`, which its subordinate-id step calls. `services`

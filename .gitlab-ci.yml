@@ -229,6 +229,7 @@ changelog-release:
           - defaults/**/*
           - filter_plugins/**/*
           - handlers/**/*
+          - jobs/tagged-run
           - library/**/*
           - meta/**/*
           - requirements.yml
@@ -236,13 +237,7 @@ changelog-release:
           - templates/**/*
           - tests/**/*
           - vars/**/*
-  before_script:
-    - ansible-galaxy install -r requirements.yml
-    # The playbook names the role as the scenarios do.
-    - mkdir -p "$HOME/.ansible/roles"
-    - ln -sfn "$CI_PROJECT_DIR" "$HOME/.ansible/roles/gwerlas.podman"
-  script:
-    - ansible-playbook -i localhost, tests/tagged-run.yml --tags "$TAG"
+  script: jobs/tagged-run
 
 tagged-run:
   extends: .tagged-run
@@ -281,6 +276,11 @@ tags:
           - tasks/**/*
           - tests/**/*
           - vars/**/*
+  before_script:
+    - ansible-galaxy install -r requirements.yml
+    # The playbook names the role as the scenarios do.
+    - mkdir -p "$HOME/.ansible/roles"
+    - ln -sfn "$CI_PROJECT_DIR" "$HOME/.ansible/roles/gwerlas.podman"
   script: jobs/check-tags
 
 import:
