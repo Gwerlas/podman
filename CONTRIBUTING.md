@@ -81,13 +81,13 @@ When a platform enters and leaves the list is the handbook's
 `platforms.yml` and `meta/main.yml` at once, the sync script doing the second.
 
 `default` holds the one-line `create.yml` and `destroy.yml` that import the
-collection's playbooks by name; `mimic-docker`, `tagged-run` and `upgrade` name
-them in `provisioner.playbooks`, and the scenarios linked to `default`'s
-`molecule.yml` link them. `molecule/shared/prepare.yml` is the shared
-preparation: `default`, `service` and `wrapper` link theirs to it,
-`mimic-docker` and `tagged-run` name it, and `closed-home` and `upgrade` import
-it before preparing more. Molecule ignores `molecule/shared/` as a scenario
-because it carries no `molecule.yml`.
+collection's playbooks by name; `become-user`, `mimic-docker`, `tagged-run` and
+`upgrade` name them in `provisioner.playbooks`, and the scenarios linked to
+`default`'s `molecule.yml` link them. `molecule/shared/prepare.yml` is the
+shared preparation: `default`, `service` and `wrapper` link theirs to it,
+`mimic-docker` and `tagged-run` name it, and `become-user`, `closed-home` and
+`upgrade` import it before preparing more. Molecule ignores `molecule/shared/`
+as a scenario because it carries no `molecule.yml`.
 
 `prepare.yml` stays minimal on purpose : it imports the collection's
 preparation, then enables EPEL on Enterprise Linux and accepts the testing
@@ -216,6 +216,13 @@ containers run there, under `--userns keep-id` too :
 
 ```sh
 molecule test -s closed-home
+```
+
+Test that a container run as a user outside `podman_users`, on a host without
+`acl`, converges, the role bringing `acl` back :
+
+```sh
+molecule test -s become-user
 ```
 
 Test that a run limited to `users`, then to `services`, runs its part and no
@@ -426,8 +433,9 @@ same commit, and the issue referenced from the body only.
 A change extends the molecule scenario that fits: an existing one where it does,
 `mimic-docker` for anything about the `docker` command, `service` for the
 rootless units, `wrapper` for the scripts in `podman_wrappers_path`,
-`closed-home` for what the role does to a user's home, `tagged-run` for what a
-tag runs, `default` for the role's own defaults.
+`closed-home` for what the role does to a user's home, `become-user` for the
+users the role becomes outside `podman_users`, `tagged-run` for what a tag runs,
+`default` for the role's own defaults.
 
 Changelog
 ---------

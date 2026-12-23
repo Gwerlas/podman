@@ -1,0 +1,33 @@
+---
+- name: Verify the role installed what becoming a user needs
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Look for setfacl
+      ansible.builtin.command:
+        cmd: setfacl --version
+      changed_when: false
+
+    - name: Ask the user's podman for its images
+      become: true
+      become_user: ghost
+      ansible.builtin.command:
+        cmd: podman image exists docker.io/library/busybox
+      changed_when: false
+
+    # `exists` is true of a container that exited too.
+    - name: Ask the user's podman whether its container runs
+      become: true
+      become_user: ghost
+      ansible.builtin.command:
+        cmd: podman container inspect -f {% raw %}'{{.State.Running}}'{% endraw %} sleeper
+      changed_when: false
+      register: ghost_running
+      failed_when: ghost_running.stdout != 'true'
+
+    - name: Ask the user's podman for its networks
+      become: true
+      become_user: ghost
+      ansible.builtin.command:
+        cmd: podman network exists ghostnet
+      changed_when: false

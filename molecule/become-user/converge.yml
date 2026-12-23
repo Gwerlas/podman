@@ -1,0 +1,26 @@
+---
+# One of each thing the role becomes a user for, all outside podman_users.
+- name: Provision as a user outside podman_users
+  hosts: all
+  vars:
+    podman_users: []
+    podman_registries_config:
+      registry:
+        - location: docker.io
+          mirror:
+            - location: mirror.gcr.io
+    podman_retries: 10
+    podman_delay: 3
+    podman_images:
+      - name: docker.io/library/busybox
+        owner: ghost
+    podman_networks:
+      - name: ghostnet
+        run_as: ghost
+    podman_containers:
+      - name: sleeper
+        run_as: ghost
+        image: docker.io/library/busybox
+        command: sleep infinity
+  roles:
+    - gwerlas.podman

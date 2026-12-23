@@ -1,0 +1,33 @@
+---
+- name: Prepare
+  ansible.builtin.import_playbook: ../shared/prepare.yml
+
+# The user is no entry of podman_users, so the role neither creates it nor makes
+# it linger, which its container's unit needs. acl goes, so that only the role
+# can bring it back.
+- name: Prepare a host without acl and with a user the role does not manage
+  hosts: all
+  become: true
+  tasks:
+    - name: Create the user the container runs as
+      ansible.builtin.user:
+        name: ghost
+      register: ghost_user
+
+    - name: Remove acl
+      ansible.builtin.package:
+        name: acl
+        state: absent
+
+    - name: Make the user linger
+      ansible.builtin.command:
+        cmd: loginctl enable-linger ghost
+        creates: /var/lib/systemd/linger/ghost
+
+    # The private socket, not /run/user/UID/bus : the bus never appears on
+    # bookworm. The role's Quadlet tasks use the bus, but bookworm's Podman is
+    # below 4.4 and takes the generated-units path, which ran here without it.
+    - name: Wait for the user's systemd instance
+      ansible.builtin.wait_for:
+        path: "/run/user/{{ ghost_user.uid }}/systemd/private"
+        timeout: 60

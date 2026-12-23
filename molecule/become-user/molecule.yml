@@ -1,0 +1,27 @@
+---
+dependency:
+  name: galaxy
+  options:
+    force: true
+driver:
+  name: default
+# One Debian-like and one Enterprise Linux : the check is on a package both
+# families name acl, and not on what a distribution ships.
+platforms:
+  - name: bookworm
+    groups:
+      - debian_like
+      - debian
+    memory: 2
+  - name: alma10
+    groups:
+      - redhat_like
+    memory: 2
+provisioner:
+  name: ansible
+  playbooks:
+    create: ../default/create.yml
+    destroy: ../default/destroy.yml
+    prepare: prepare.yml
+verifier:
+  name: ansible

@@ -33,8 +33,33 @@ The Linux base system configured with :
 
 - SSH
 - Python (for Ansible)
-- Sudo
+- Sudo, as root and as each user the role acts for
 - Package manager ready to use
+
+The role becomes root, and becomes each of these users :
+
+- each user of `podman_users` ;
+- the `run_as` of each container, when it is not the user running the play ;
+- the `owner` of each image ;
+- the `run_as` of each network.
+
+A rule that allows root alone, such as `operator ALL=(root) ALL`, fails at the
+first task that becomes one of them. Two rules work :
+
+```text
+operator ALL=(ALL) ALL
+operator ALL=(root, alice, bob) ALL
+```
+
+The first gives no power beyond root's, since root can already become any user.
+The second suits a host that lists its users. Name the operator in that list
+too, because the role then runs `sudo -u operator`. It does so for the
+container store of each `podman_users` entry where SELinux is on, and
+`podman_users` defaults to the operator. It does so too for an image `owner` or
+a network `run_as` that is the operator.
+
+To hand its temporary files to a user other than root and the operator, Ansible
+needs `setfacl`. The role installs `acl` whenever it becomes such a user.
 
 Dependencies
 ------------

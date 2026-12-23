@@ -8,8 +8,9 @@ _podman_package_groups:
     - podman
   # setfacl, for two needs. The role gives the first subordinate UID of each
   # user its way through the user's home, which keep-id containers need. And
-  # the role reaches a container's owner through become_user, where Ansible
-  # hands its temporary files over with setfacl — "you should be able to use
+  # the role reaches a container's owner, an image's owner and a network's
+  # run_as through become_user, where Ansible hands its temporary files over
+  # with setfacl — "you should be able to use
   # ... POSIX.1e filesystem acls".
   # https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_privilege_escalation.html#risks-of-becoming-an-unprivileged-user
   rootless:
@@ -39,10 +40,22 @@ _podman_packages_to_look_up: >-
     | ternary(_podman_package_groups.compose | default([]), [])
   }}
 
+# The users other than root and the operator that the role becomes : Ansible
+# hands its temporary files to each of them with setfacl.
+_podman_become_users: >-
+  {{
+    (podman_users | map(attribute='name') | list +
+     _podman_containers | map(attribute='run_as') | list +
+     podman_images | selectattr('owner', 'defined') | map(attribute='owner') | list +
+     podman_networks | selectattr('run_as', 'defined') | map(attribute='run_as') | list)
+    | unique | difference(['root', ansible_facts.user_id])
+  }}
+
 _podman_packages: |
   {{
     _podman_package_groups.podman +
-    ((podman_users | length > 0 and 'rootless' in _podman_package_groups)
+    (((podman_users | length > 0 or _podman_become_users | length > 0)
+      and 'rootless' in _podman_package_groups)
      | ternary(_podman_package_groups.rootless, [])) +
     ((_podman_labels_store | bool and 'selinux' in _podman_package_groups)
      | ternary(_podman_package_groups.selinux, [])) +
