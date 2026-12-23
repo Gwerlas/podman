@@ -585,18 +585,27 @@ available on the target Linux distribution :
 So the scripts calling `docker` will transparently use `podman` instead, or almost.
 
 The role writes `docker.io` as the search registry in
-`/etc/containers/registries.conf`, on every distribution. The role does not
-override what the distribution sets, so an image name with no registry follows
-the distribution :
+`/etc/containers/registries.conf`, and a drop-in of its own,
+`/etc/containers/registries.conf.d/99-mimic-docker.conf`, that sets `docker.io`
+as the only search registry, or the `unqualified-search-registries` of
+`podman_registries_config` when it holds one, and `short-name-mode` to
+`permissive`. Podman reads the drop-ins after `registries.conf`, in the order of
+their names, so this one overrides the drop-in of a distribution that sets other
+search registries and enforces short names, as AlmaLinux 10 and Gentoo do:
+without it, a short name fails without a TTY. With `podman_mimic_docker` set to
+`false`, the role removes it.
 
-- A name that the distribution aliases keeps its alias, since aliases are
-  resolved before the search registries. For example, `hello-world` is aliased
-  to `quay.io/podman/hello` on some distributions, so `docker run hello-world`
-  does not print Docker's greeting there.
-- A drop-in under `/usr/share/containers/registries.conf.d` may set the search
-  registries too. Podman then uses the vendor's, not the role's, and enforces
-  the resolution of short names, which fails without a TTY when there are
-  several search registries. This is the case on AlmaLinux 10 and on Gentoo.
+The drop-in applies to every user of the host, not only to the `docker` command.
+A user opts out with a drop-in of the same name in
+`~/.config/containers/registries.conf.d`. On Podman 5, a user's own
+`~/.config/containers/registries.conf` makes Podman skip every system drop-in,
+and so does `CONTAINERS_REGISTRIES_CONF`.
+
+The role leaves the aliases of the distribution alone, so a name that the
+distribution aliases keeps its alias, since aliases are resolved before the
+search registries. For example, `hello-world` is aliased to
+`quay.io/podman/hello` on some distributions, so `docker run hello-world` does
+not print Docker's greeting there.
 
 To reach Docker Hub on any distribution, give the full name :
 `docker.io/library/<name>`.

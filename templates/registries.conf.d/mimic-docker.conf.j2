@@ -1,0 +1,10 @@
+# Ansible managed - do not edit
+{# The user's list wins over the vendor's, as it does over the role's. -#}
+unqualified-search-registries = {{
+    podman_registries_config['unqualified-search-registries']
+    | default(['docker.io'], true)
+}}
+{# A vendor drop-in may set "enforcing", which fails without a TTY when the
+   user's list holds several registries. "permissive" tries them in order
+   without a TTY, and asks only when there is a TTY. -#}
+short-name-mode = "permissive"

@@ -3,12 +3,13 @@
   hosts: all
   gather_facts: false
   tasks:
-    # Only a qualified name proves the reach of Docker Hub on every platform:
-    # a short name follows the distribution's aliases and search registries.
-    # The aliases are in /usr/share/containers/registries.conf.d/
+    # A qualified name proves the reach of Docker Hub whatever the aliases:
+    # a short name follows the distribution's aliases first, then the search
+    # registries. The aliases are in /usr/share/containers/registries.conf.d/
     # 000-shortnames.conf. The search registries may be set by a vendor
-    # drop-in in the same directory (00-vendor.conf, 00-gentoo.conf),
-    # which replaces the role's. To find the alias of a name, run
+    # drop-in in the same directory (00-vendor.conf, 00-gentoo.conf), which
+    # replaces the list of registries.conf: the role's own drop-in sets it
+    # back. To find the alias of a name, run
     # `grep -r NAME /etc/containers /usr/share/containers`.
     - name: Run a Docker Hub image by its full name
       ansible.builtin.command:
@@ -29,6 +30,12 @@
             registries_conf.content | b64decode is
             search('unqualified-search-registries\s*=\s*\[[^\]]*[\'"]docker\.io[\'"]')
         fail_msg: "registries.conf : {{ registries_conf.content | b64decode }}"
+
+    # No platform aliases memcached, so only the search registries resolve it.
+    - name: Run a Docker Hub image by a short name, without a TTY
+      ansible.builtin.command:
+        cmd: docker run --rm memcached memcached --version
+      changed_when: false
 
     - name: Ask podman its version
       containers.podman.podman_system_info:

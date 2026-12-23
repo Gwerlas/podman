@@ -1,0 +1,3 @@
+---
+minor_changes:
+  - With ``podman_mimic_docker``, write a drop-in under ``/etc/containers/registries.conf.d`` that sets ``docker.io`` as the only search registry and a short-name mode that needs no TTY, so a short name reaches Docker Hub on AlmaLinux 10 and Gentoo. Remove it when ``podman_mimic_docker`` is false. (`#66 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/66>`__)

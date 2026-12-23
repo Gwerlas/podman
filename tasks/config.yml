@@ -30,6 +30,32 @@
     dest: /etc/containers/registries.conf
     mode: "0644"
 
+# A drop-in of a distribution (alma10, Gentoo) replaces the search registries
+# of registries.conf and enforces short names. Drop-ins are read after it, in
+# the order of their names: this one sorts after any vendor's.
+- name: Config - Create /etc/containers/registries.conf.d
+  when: podman_mimic_docker
+  become: true
+  ansible.builtin.file:
+    path: /etc/containers/registries.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Config - Set Docker Hub as the search registry of short names
+  when: podman_mimic_docker
+  become: true
+  ansible.builtin.template:
+    src: registries.conf.d/mimic-docker.conf.j2
+    dest: /etc/containers/registries.conf.d/99-mimic-docker.conf
+    mode: "0644"
+
+- name: Config - Remove the Docker Hub drop-in
+  when: not podman_mimic_docker
+  become: true
+  ansible.builtin.file:
+    path: /etc/containers/registries.conf.d/99-mimic-docker.conf
+    state: absent
+
 - name: Config - Render storage.conf
   when: (_podman_storage_defaults | default({}) | length > 0) or podman_storage_config | length > 0
   become: true
