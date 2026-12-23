@@ -1,33 +1,38 @@
 ---
-- name: Verify Docker and DockerHub immitation
+- name: Verify Docker and DockerHub imitation
   hosts: all
   gather_facts: false
-  pre_tasks:
-    - name: Remove short names
-      become: true
-      ansible.builtin.file:
-        path: /etc/containers/registries.conf.d
-        state: absent
   tasks:
-    - name: Hello world
+    # Only a qualified name proves the reach of Docker Hub on every platform:
+    # a short name follows the distribution's aliases and search registries.
+    # The aliases are in /usr/share/containers/registries.conf.d/
+    # 000-shortnames.conf. The search registries may be set by a vendor
+    # drop-in in the same directory (00-vendor.conf, 00-gentoo.conf),
+    # which replaces the role's. To find the alias of a name, run
+    # `grep -r NAME /etc/containers /usr/share/containers`.
+    - name: Run a Docker Hub image by its full name
       ansible.builtin.command:
-        cmd: docker run hello-world
+        cmd: docker run --rm docker.io/library/busybox echo reached-docker-hub
       changed_when: false
       register: docker_run
-      failed_when: docker_run.rc > 0 or 'Hello from Docker!' not in docker_run.stdout
+      failed_when: docker_run.rc > 0 or 'reached-docker-hub' not in docker_run.stdout
+
+    - name: Read the role's registries file
+      ansible.builtin.slurp:
+        src: /etc/containers/registries.conf
+      register: registries_conf
+
+    - name: Check docker.io is a search registry of the role
+      ansible.builtin.assert:
+        that:
+          - >-
+            registries_conf.content | b64decode is
+            search('unqualified-search-registries\s*=\s*\[[^\]]*[\'"]docker\.io[\'"]')
+        fail_msg: "registries.conf : {{ registries_conf.content | b64decode }}"
 
     - name: Ask podman its version
       containers.podman.podman_system_info:
       register: podman_info
-
-    # The drop-ins are gone (see pre_tasks), so the search list is the role's
-    # file alone : docker.io comes from podman_mimic_docker, on Gentoo as
-    # anywhere.
-    - name: Check docker.io is a search registry
-      ansible.builtin.assert:
-        that:
-          - "'docker.io' in podman_info.podman_system_info.registries.search"
-        fail_msg: "registries : {{ podman_info.podman_system_info.registries }}"
 
     # `docker compose` is delegated to podman-compose by podman itself, but only
     # since Podman 4.7. Older distributions just have no compose at all.

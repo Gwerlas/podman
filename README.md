@@ -584,9 +584,22 @@ available on the target Linux distribution :
 
 So the scripts calling `docker` will transparently use `podman` instead, or almost.
 
-As with Docker, an image name with no registry is looked up on `docker.io` :
-the role makes it the search registry in `/etc/containers/registries.conf`, on
-every distribution.
+The role writes `docker.io` as the search registry in
+`/etc/containers/registries.conf`, on every distribution. The role does not
+override what the distribution sets, so an image name with no registry follows
+the distribution :
+
+- A name that the distribution aliases keeps its alias, since aliases are
+  resolved before the search registries. For example, `hello-world` is aliased
+  to `quay.io/podman/hello` on some distributions, so `docker run hello-world`
+  does not print Docker's greeting there.
+- A drop-in under `/usr/share/containers/registries.conf.d` may set the search
+  registries too. Podman then uses the vendor's, not the role's, and enforces
+  the resolution of short names, which fails without a TTY when there are
+  several search registries. This is the case on AlmaLinux 10 and on Gentoo.
+
+To reach Docker Hub on any distribution, give the full name :
+`docker.io/library/<name>`.
 
 `docker compose` follows, as long as `podman_compose_install` is set to `true`
 and the installed Podman is `4.7` or upper, which routes it to `podman-compose`
