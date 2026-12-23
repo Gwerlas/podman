@@ -649,7 +649,8 @@ instead of overwriting its `docker` command : remove Docker, or set
 If the installed version of Podman is `3.0` or upper, the service will be
 enabled for each `podman_users` and the environment variables `DOCKER_BUILDKIT`
 and `DOCKER_HOST` will be respectively set to `0` and
-`$XDG_RUNTIME_DIR/podman/podman.sock`.
+`unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock`. The line is
+written in double quotes, so each user's shell expands the path.
 
 So you will be able to run Docker in Podman.
 

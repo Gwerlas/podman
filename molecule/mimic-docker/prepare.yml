@@ -1,0 +1,19 @@
+---
+- name: Prepare
+  ansible.builtin.import_playbook: ../shared/prepare.yml
+
+# What a host set up by an earlier version of the role holds. The converge has
+# to replace this line, not add a second one.
+- name: Prepare a host holding the old DOCKER_HOST line
+  hosts: all
+  become: true
+  tasks:
+    - name: Write the old DOCKER_HOST line
+      ansible.builtin.copy:
+        dest: /etc/profile.d/podman.sh
+        content: |
+          export DOCKER_BUILDKIT=0
+          export DOCKER_HOST='unix://$XDG_RUNTIME_DIR/podman/podman.sock'
+        owner: root
+        group: root
+        mode: "0644"

@@ -37,6 +37,41 @@
         cmd: docker run --rm memcached memcached --version
       changed_when: false
 
+    # The string only: the socket needs a user manager or linger, which the
+    # scenario does not set up.
+    - name: Read the uid of the user
+      ansible.builtin.command:
+        cmd: id -u
+      changed_when: false
+      register: user_uid
+
+    - name: Read DOCKER_HOST in a login shell, with and without XDG_RUNTIME_DIR
+      ansible.builtin.command:
+        argv: "{{ item }}"
+      changed_when: false
+      register: docker_host
+      loop:
+        - [bash, -lc, 'echo "$DOCKER_HOST"']
+        - [env, -u, XDG_RUNTIME_DIR, bash, -lc, 'echo "$DOCKER_HOST"']
+
+    - name: Check DOCKER_HOST is the socket of the user
+      ansible.builtin.assert:
+        that: item.stdout == 'unix:///run/user/' ~ user_uid.stdout ~ '/podman/podman.sock'
+        fail_msg: "DOCKER_HOST : {{ item.stdout }}"
+      loop: "{{ docker_host.results }}"
+      loop_control:
+        label: "{{ item.item | join(' ') }}"
+
+    - name: Read the file of the environment variables
+      ansible.builtin.slurp:
+        src: /etc/profile.d/podman.sh
+      register: profile_podman
+
+    - name: Check the old DOCKER_HOST line was replaced, not doubled
+      ansible.builtin.assert:
+        that: profile_podman.content | b64decode | regex_findall('(?m)^export DOCKER_HOST=') | length == 1
+        fail_msg: "podman.sh : {{ profile_podman.content | b64decode }}"
+
     - name: Ask podman its version
       containers.podman.podman_system_info:
       register: podman_info

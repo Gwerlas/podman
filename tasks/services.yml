@@ -28,4 +28,7 @@
             mode: "0644"
           loop:
             - export DOCKER_BUILDKIT=0
-            - export DOCKER_HOST='unix://$XDG_RUNTIME_DIR/podman/podman.sock'
+            # Double quotes, so that the shell reading the file, one per user,
+            # expands the path. The fallback covers a login shell started
+            # without XDG_RUNTIME_DIR.
+            - export DOCKER_HOST="unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
