@@ -185,6 +185,36 @@ releases:
       - 0.13.0.yml
       - 41-facts-module.yml
     release_date: '2026-12-22'
+  0.14.0:
+    changes:
+      bugfixes:
+        - Install ``acl`` whenever the role becomes a user other than root and the
+          one running the play. A container's ``run_as``, an image's ``owner`` or
+          a network's ``run_as`` outside ``podman_users`` got none, and Ansible failed
+          to set permissions on its temporary files. (`#67 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/67>`__)
+        - Rootless users' container stores stay in their homes on Enterprise Linux
+          10 with podman 6. Before, the storage.conf the role wrote named root's store,
+          and these users could not pull or run anything. Hosts with podman 5 keep
+          the file they had. (`#63 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/63>`__)
+        - Say in the README that the sudo rule must allow root and each user the role
+          becomes. (`#67 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/67>`__)
+      minor_changes:
+        - On Enterprise Linux 10 without podman, the role asks dnf which version it
+          would install, to write the storage.conf that version needs. The repositories
+          must answer, or the run stops and says what dnf reported. (`#63 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/63>`__)
+        - With ``podman_mimic_docker``, write a drop-in under ``/etc/containers/registries.conf.d``
+          that sets ``docker.io`` as the only search registry and a short-name mode
+          that needs no TTY, so a short name reaches Docker Hub on AlmaLinux 10 and
+          Gentoo. Remove it when ``podman_mimic_docker`` is false. (`#66 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/66>`__)
+      release_summary: Reach Docker Hub by a short name when mimicking Docker, keep
+        rootless stores in their homes on Enterprise Linux 10, and install ``acl``
+        whenever the role becomes another user.
+    fragments:
+      - 0.14.0.yml
+      - 63-alma10-rootless-store.yml
+      - become-user-acl.yml
+      - mimic-docker-short-names.yml
+    release_date: '2026-12-23'
   0.2.0:
     changes:
       breaking_changes:

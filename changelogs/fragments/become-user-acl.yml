@@ -1,4 +1,0 @@
----
-bugfixes:
-  - Install ``acl`` whenever the role becomes a user other than root and the one running the play. A container's ``run_as``, an image's ``owner`` or a network's ``run_as`` outside ``podman_users`` got none, and Ansible failed to set permissions on its temporary files. (`#67 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/67>`__)
-  - Say in the README that the sudo rule must allow root and each user the role becomes. (`#67 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/67>`__)
