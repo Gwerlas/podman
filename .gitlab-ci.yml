@@ -65,6 +65,7 @@ ansible-lint:
         paths:
           - .config/**/*
           - .gitlab-ci.yml
+          - .yamllint
           - action_plugins/**/*
           - defaults/**/*
           - filter_plugins/**/*
