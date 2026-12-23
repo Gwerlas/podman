@@ -19,9 +19,21 @@
 # Everything the role reads from the host, in one run ; what it makes of it is in
 # `vars/`. Portage resolves the version it would install as the install does, so
 # the read is escalated as the install is : a read that sees less than the
-# install would name another version.
+# install would name another version. So is dnf's, where it is asked : the
+# entitlement certificates of RHEL are root's, and an unprivileged dnf may see
+# other repositories than the install. It is asked on EL 10 alone, the only place
+# a vars file branches on the version (vars/redhat10-like.yml), so that a
+# repository that does not answer stops no other host.
 - name: Read the host
-  become: "{{ ansible_facts.pkg_mgr == 'portage' }}"
+  become: "{{ ansible_facts.pkg_mgr == 'portage' or _podman_ask_dnf }}"
+  vars:
+    _podman_ask_dnf: >-
+      {{
+        ansible_facts.pkg_mgr in ['dnf', 'dnf5']
+        and ansible_facts.os_family == 'RedHat'
+        and ansible_facts.distribution_major_version == '10'
+      }}
   gwerlas_podman_facts:
     portage: "{{ ansible_facts.pkg_mgr == 'portage' }}"
+    dnf: "{{ _podman_ask_dnf }}"
     packages: "{{ _podman_packages_to_look_up }}"

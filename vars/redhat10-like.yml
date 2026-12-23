@@ -1,7 +1,11 @@
 ---
 # What containers-common's storage.conf sets, carried over when the role writes
-# its own (see templates/storage.conf.j2).
-_podman_storage_base:
+# its own (see templates/storage.conf.j2). EL 10 holds podman 5 or 6 whatever
+# its point release, as a pinned release or a lagging mirror keeps podman 5, so
+# the file is picked on the version dnf would install. Podman 6 applies a
+# graphroot to rootless users too: its file sets neither root path, nor the
+# pull options.
+_podman_storage_base_podman5:
   storage:
     driver: overlay
     runroot: /run/containers/storage
@@ -11,3 +15,16 @@ _podman_storage_base:
         enable_partial_images: "false"
       overlay:
         mountopt: nodev,metacopy=on
+
+_podman_storage_base_podman6:
+  storage:
+    options:
+      overlay:
+        mountopt: nodev
+
+_podman_storage_base: >-
+  {{
+    _podman_storage_base_podman6
+    if ansible_facts.gwerlas_podman.expected_version is version('6', '>=')
+    else _podman_storage_base_podman5
+  }}

@@ -29,7 +29,7 @@ class FakeModule:
 
     def __init__(self, commands, **params):
         self.commands = commands
-        self.params = {'portage': False, 'packages': []}
+        self.params = {'portage': False, 'dnf': False, 'packages': []}
         self.params.update(params)
         self.ran = []
 
@@ -134,6 +134,56 @@ class TestPortage(unittest.TestCase):
 
     def test_does_not_ask_portage_when_not_told_to(self):
         _, module = read({'emerge': PORTAGE_PRETEND})
+        self.assertEqual(module.ran, [])
+
+
+class TestDnf(unittest.TestCase):
+    def test_expects_the_version_dnf_resolves(self):
+        found = facts({'dnf': (0, '6.1.4\n', '')}, dnf=True)
+        self.assertEqual(found['expected_version'], '6.1.4')
+        self.assertIsNone(found['version'])
+
+    def test_asks_dnf_for_the_newest_podman_alone(self):
+        _, module = read({'dnf': (0, '6.1.4\n', '')}, dnf=True)
+        self.assertEqual(module.ran, [[
+            '/usr/bin/dnf', '--quiet', 'repoquery', '--latest-limit=1',
+            '--queryformat', '%{version}\n', 'podman',
+        ]])
+
+    def test_expects_a_pre_release_the_way_the_installed_one_is_read(self):
+        found = facts({'dnf': (0, '6.0.0~rc1\n', '')}, dnf=True)
+        self.assertEqual(found['expected_version'], '6.0.0~rc1')
+
+    def test_skips_a_line_of_noise_before_the_version(self):
+        found = facts({'dnf': (0, 'Last metadata check: 1 day ago\n6.1.4\n', '')},
+                      dnf=True)
+        self.assertEqual(found['expected_version'], '6.1.4')
+
+    def test_prefers_the_installed_version_and_leaves_dnf_alone(self):
+        result, module = read({'podman': PODMAN, 'dnf': (0, '6.1.4\n', '')}, dnf=True)
+        found = result['ansible_facts']['gwerlas_podman']
+        self.assertEqual(found['expected_version'], '4.9.3')
+        self.assertEqual(module.ran, [['/usr/bin/podman', '--version']])
+
+    def test_refuses_a_dnf_that_resolves_nothing(self):
+        result, _ = read({'dnf': (1, '', 'Error: no repository\n')}, dnf=True)
+        self.assertTrue(result['failed'])
+        self.assertIn('dnf exited with 1', result['msg'])
+        self.assertIn('Error: no repository', result['msg'])
+
+    def test_refuses_a_dnf_that_answers_nothing_and_succeeds(self):
+        result, _ = read({'dnf': (0, '', '')}, dnf=True)
+        self.assertTrue(result['failed'])
+        self.assertIn('dnf did not resolve podman (dnf exited with 0)',
+                      result['msg'])
+
+    def test_refuses_a_host_without_dnf(self):
+        result, _ = read({}, dnf=True)
+        self.assertTrue(result['failed'])
+        self.assertIn('dnf is not installed', result['msg'])
+
+    def test_does_not_ask_dnf_when_not_told_to(self):
+        _, module = read({'dnf': (0, '6.1.4\n', '')})
         self.assertEqual(module.ran, [])
 
 

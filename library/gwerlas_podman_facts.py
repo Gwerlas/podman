@@ -23,6 +23,13 @@ options:
         with the privileges of the install.
     type: bool
     default: false
+  dnf:
+    description:
+      - Ask C(dnf) which version it would install, when Podman is not
+        installed yet. It reads the repositories the install reads, so run the
+        module with the privileges of the install.
+    type: bool
+    default: false
   packages:
     description:
       - Packages to look up in the repositories the host trusts, with C(dnf).
@@ -42,7 +49,7 @@ EXAMPLES = r"""
 - name: Read the host
   gwerlas_podman_facts:
     portage: "{{ ansible_facts.pkg_mgr == 'portage' }}"
-
+    dnf: "{{ ansible_facts.pkg_mgr in ['dnf', 'dnf5'] }}"
 - name: Show the installed version
   ansible.builtin.debug:
     var: ansible_facts.gwerlas_podman.version
@@ -66,7 +73,8 @@ ansible_facts:
         expected_version:
           description:
             - The installed version, else the one Portage would install when
-              I(portage) is set, else an empty string.
+              I(portage) is set, else the one C(dnf) would install when I(dnf)
+              is set, else an empty string.
           type: str
           sample: "5.4.2"
         docker_is_real:
@@ -120,6 +128,22 @@ def resolve_with_portage(module):
     return (versions[0] if versions else ''), rc, tail[-TAIL_LINES:]
 
 
+def resolve_with_dnf(module):
+    # The newest build the enabled repositories hold, which is what an install
+    # without a version takes. One line a build: an empty answer exits 0, so the
+    # output is what says whether dnf resolved anything.
+    command = module.get_bin_path('dnf')
+    if command is None:
+        return '', None, ['dnf is not installed']
+    rc, out, err = module.run_command([
+        command, '--quiet', 'repoquery', '--latest-limit=1',
+        '--queryformat', '%{version}\n', 'podman',
+    ])
+    versions = re.findall(r'^([0-9]\S*)$', out, re.MULTILINE)
+    tail = [line for line in out.splitlines() + err.splitlines() if line.strip()]
+    return (versions[0] if versions else ''), rc, tail[-TAIL_LINES:]
+
+
 def packages_found(module, packages):
     if not packages:
         return None
@@ -137,6 +161,7 @@ def main():
     module = AnsibleModule(
         argument_spec={
             'portage': {'type': 'bool', 'default': False},
+            'dnf': {'type': 'bool', 'default': False},
             'packages': {'type': 'list', 'elements': 'str', 'default': []},
         },
         supports_check_mode=True,
@@ -144,19 +169,26 @@ def main():
 
     version = read_version(module)
     expected = version or ''
-    if module.params['portage'] and version is None:
-        # Without a version the role cannot tell which of Podman's two storage
-        # bases to write, and the wrong one breaks either rootless Podman (6) or
+    resolvers = [
+        ('portage', 'Portage', 'emerge', 'app-containers/podman', resolve_with_portage),
+        ('dnf', 'dnf', 'dnf', 'podman', resolve_with_dnf),
+    ]
+    for option, manager, command, package, resolve in resolvers:
+        if not module.params[option] or version is not None:
+            continue
+        # Without a version the role cannot tell which of Podman's storage bases
+        # to write, and the wrong one breaks either rootless Podman (6) or
         # Podman itself (5).
-        expected, rc, tail = resolve_with_portage(module)
+        expected, rc, tail = resolve(module)
         if not expected:
             module.fail_json(
-                msg='Portage did not resolve app-containers/podman%s, so the '
-                    'role cannot tell which version it will install, nor which '
-                    'storage.conf that version needs. Fix what emerge reports, '
-                    'then run the role again : %s'
-                    % ('' if rc is None else ' (emerge exited with %s)' % rc,
-                       ' | '.join(tail)))
+                msg='%s did not resolve %s%s, so the role cannot tell which '
+                    'version it will install, nor which storage.conf that '
+                    'version needs. Fix what %s reports, then run the role '
+                    'again : %s'
+                    % (manager, package,
+                       '' if rc is None else ' (%s exited with %s)' % (command, rc),
+                       command, ' | '.join(tail)))
 
     docker = module.get_bin_path('docker')
     docker_is_real = False

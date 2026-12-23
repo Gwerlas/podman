@@ -103,7 +103,8 @@ returns what it read under `ansible_facts.gwerlas_podman` :
 
 - `version` : the installed version of Podman, `null` when there is none ;
 - `expected_version` : the installed version, else the one Portage would install
-  on Gentoo, else an empty string ;
+  on Gentoo, else the one `dnf` would install on Enterprise Linux 10, where the
+  repositories must answer, else an empty string ;
 - `docker_is_real` : whether the `docker` command is Docker, not Podman's own ;
 - `packages_found` : whether the compose package is in a repository, on
   Enterprise Linux with `podman_compose_install` ; `null` elsewhere.
