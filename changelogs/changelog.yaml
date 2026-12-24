@@ -215,6 +215,20 @@ releases:
       - become-user-acl.yml
       - mimic-docker-short-names.yml
     release_date: '2026-12-23'
+  0.14.1:
+    changes:
+      bugfixes:
+        - With podman_mimic_docker, DOCKER_HOST in /etc/profile.d/podman.sh now holds
+          the path of the user's socket, where it held the text "$XDG_RUNTIME_DIR"
+          and no Docker client found the socket. A login shell without XDG_RUNTIME_DIR
+          gets /run/user/UID. A host holding the old line gets it replaced. (`#68
+          <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/68>`__)
+      release_summary: Give Docker clients the path of the user's socket when mimicking
+        Docker.
+    fragments:
+      - 0.14.1.yml
+      - 68-docker-host-expanded.yml
+    release_date: '2026-12-24'
   0.2.0:
     changes:
       breaking_changes:
