@@ -145,6 +145,22 @@ changelog:
     - antsibull-changelog generate
     - git diff --exit-code CHANGELOG.md
 
+# Nothing is fetched: the test reads the relative links of README.md and docs/,
+# and the README's absolute links to this project's own files, from the
+# checkout. The image is the one the facts module's tests use.
+links:
+  image: gwerlas/ansible:debian
+  rules:
+    - *on-default-branch
+    - changes:
+        compare_to: refs/heads/main
+        paths:
+          - .gitlab-ci.yml
+          - README.md
+          - docs/**/*
+          - tests/links/**/*
+  script: python3 -m unittest discover -s tests/links
+
 # `jobs/` holds job scripts only, and each one is linted.
 shellcheck:
   image: python:3.13-slim
@@ -235,7 +251,7 @@ tagged-run-root:
           - config
           - packages
 
-# The tag list is a promise: README.md says what each tag does, and a run
+# The tag list is a promise: docs/running.md says what each tag does, and a run
 # limited to one of them has to find its part. No task may sit under no tag or
 # under two. The expected list is in the script.
 tags:

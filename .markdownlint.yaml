@@ -1,6 +1,6 @@
 ---
 # Headings: underlined for levels 1-2, ATX beyond — setext cannot express
-# level 3 and deeper, and README.md uses those heavily.
+# level 3 and deeper, and the pages of docs/ use those.
 MD003:
   style: setext_with_atx
 

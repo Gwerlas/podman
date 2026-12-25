@@ -1,0 +1,2 @@
+minor_changes:
+  - Keep the README to an overview and a quick start, and move the rest of the documentation to pages under ``docs/``. (`#49 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/49>`__)

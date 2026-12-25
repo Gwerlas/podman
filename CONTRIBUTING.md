@@ -263,10 +263,10 @@ tag was asked for, and that podman is installed after `packages`. The image
 ships podman, so that last check cannot tell that `packages` ran.
 
 The `tags` job checks the list itself, with `jobs/check-tags`, which needs no
-host : the script holds its own copy of the tags and reads no README, and each
-task of the role carries exactly one. A new part of the role gets a tag on its
-import in `tasks/main.yml`, a line in that script, and one in the README's
-"Tags" list.
+host : the script holds its own copy of the tags and reads no documentation, and
+each task of the role carries exactly one. A new part of the role gets a tag on
+its import in `tasks/main.yml`, a line in that script, and one in the "Tags"
+list of `docs/running.md`.
 
 What the role reads from a host is read by one module,
 `library/gwerlas_podman_facts.py`, which runs on the target : keep it to the
@@ -404,6 +404,16 @@ reference-style link definition has nothing to wrap on. That is also the way
 out when a link makes a sentence overflow — move the URL to a `[name]:`
 definition at the end of the file rather than splitting the link across two
 lines.
+
+The `links` job checks the links of `README.md` and `docs/` offline, with
+`tests/links/test_links.py`: a relative link has to lead to a file, and to a
+heading when it names one. The README's links to this project's own files on
+GitLab, which Ansible Galaxy needs absolute, are read from the checkout. A link
+to another site is not checked. To run it:
+
+```sh
+python3 -m unittest discover -s tests/links
+```
 
 ### Where a rationale lives
 

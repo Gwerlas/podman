@@ -27,8 +27,8 @@
         database: group
 
     # A home owned by a group keep-id does not map is the case the role's ACL
-    # entry is for, as the README says. `users` is such a group only while it
-    # is no user's primary group, or the scenario passes without the entry.
+    # entry is for, as docs/rootless.md says. `users` is such a group only while
+    # it is no user's primary group, or the scenario passes without the entry.
     - name: Check `users` is not a primary group of the scenario's users
       ansible.builtin.assert:
         that:
