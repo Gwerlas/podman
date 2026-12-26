@@ -2,7 +2,7 @@
 # Converge the role limited to the tag in $TAG, with tests/tagged-run.yml.
 #
 # The playbook converges localhost: run it in the job's image
-# (gwerlas/ansible:debian) only, never on a machine you use. The role, its
+# (gwerlas/ansible:14.0.0-debian) only, never on a machine you use. The role, its
 # roles and its collections live in a temporary directory, so the
 # ~/.ansible of whoever runs it stays as it is.
 set -eu

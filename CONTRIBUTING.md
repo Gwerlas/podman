@@ -247,7 +247,7 @@ own. Four tags run alone in a container : the `tagged-run` job does it for
 the image it uses :
 
 ```sh
-podman run --rm -v "$PWD":/role:Z -e TAG=wrappers gwerlas/ansible:debian /role/jobs/tagged-run
+podman run --rm -v "$PWD":/role:Z -e TAG=wrappers gwerlas/ansible:14.0.0-debian /role/jobs/tagged-run
 ```
 
 Run it in that image only: the playbook converges `localhost`.
@@ -365,7 +365,7 @@ level would ship through a green pipeline. The `j2lint` job covers that, and
 only runs when a template changes. To reproduce it locally :
 
 ```sh
-pip install j2lint==1.3.0
+pip install -r j2lint-requirements.txt
 j2lint templates/ --ignore jinja-statements-indentation jinja-statements-delimiter
 ```
 

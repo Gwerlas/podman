@@ -41,7 +41,7 @@ workflow:
 # Every YAML the role is made of. `templates/` is absent on purpose:
 # ansible-lint does not read `.j2` files, which is what the j2lint job is for.
 ansible-lint:
-  image: gwerlas/ansible-lint
+  image: gwerlas/ansible-lint:26.11.1
   rules:
     - *on-default-branch
     - changes:
@@ -68,7 +68,7 @@ ansible-lint:
 # root of a repository it stays silent about a variable the role forgot to
 # prefix, and reports it in every play that depends on the role.
 ansible-lint-installed:
-  image: gwerlas/ansible-lint
+  image: gwerlas/ansible-lint:26.11.1
   rules:
     - *on-default-branch
     - changes:
@@ -108,9 +108,10 @@ j2lint:
         compare_to: refs/heads/main
         paths:
           - .gitlab-ci.yml
+          - j2lint-requirements.txt
           - templates/**/*.j2
   before_script:
-    - pip install --quiet j2lint==1.3.0
+    - pip install --quiet -r j2lint-requirements.txt
   script:
     - j2lint templates/ --ignore jinja-statements-indentation jinja-statements-delimiter
 
@@ -125,8 +126,8 @@ markdownlint:
     - markdownlint-cli2 "**/*.md"
 
 # Checks the fragments, which are what a contributor writes, then that
-# CHANGELOG.md is what they generate. The pin sits in the job like j2lint's,
-# since no image carries the tool; the image is the one that ships git, which
+# CHANGELOG.md is what they generate. The pin sits in the job, since no
+# image carries the tool; the image is the one that ships git, which
 # `git diff` needs.
 changelog:
   image: python:3.13
@@ -149,7 +150,7 @@ changelog:
 # and the README's absolute links to this project's own files, from the
 # checkout. The image is the one the facts module's tests use.
 links:
-  image: gwerlas/ansible:debian
+  image: gwerlas/ansible:14.0.0-debian
   rules:
     - *on-default-branch
     - changes:
@@ -179,7 +180,7 @@ shellcheck:
 # The facts module runs on the target, so its tests need the module's own
 # imports and nothing else: the image that ships Ansible.
 unit:
-  image: gwerlas/ansible:debian
+  image: gwerlas/ansible:14.0.0-debian
   rules:
     - *on-default-branch
     - changes:
@@ -207,10 +208,11 @@ changelog-release:
 # systemd as PID 1, which a container lacks, so its tasks would skip and show
 # nothing. The `tagged-run` Molecule scenario runs those two on a VM, which no
 # pipeline runs. The `tags` job below covers the place of those two in the
-# list. The Debian variant of the image because the role supports no Alpine
-# host.
+# list. The Debian variant of the image is frozen at 14.0.0-debian until
+# podman#53 moves these jobs to the Alpine image, because the role supports
+# no Alpine host.
 .tagged-run:
-  image: gwerlas/ansible:debian
+  image: gwerlas/ansible:14.0.0-debian
   rules:
     - *on-default-branch
     - changes:
@@ -242,7 +244,7 @@ tagged-run:
 tagged-run-root:
   extends: .tagged-run
   image:
-    name: gwerlas/ansible:debian
+    name: gwerlas/ansible:14.0.0-debian
     docker:
       user: root
   parallel:
@@ -277,7 +279,7 @@ tags:
 
 import:
   stage: deploy
-  image: gwerlas/ansible
+  image: gwerlas/ansible:14.7.0
   # Publishing must not be cancelled halfway through.
   interruptible: false
   needs:
