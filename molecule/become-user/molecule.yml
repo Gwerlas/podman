@@ -1,8 +1,7 @@
 ---
 dependency:
-  name: galaxy
-  options:
-    force: true
+  name: shell
+  command: sh -c 'ansible-galaxy role install --force -r requirements.yml && ansible-galaxy collection install -r requirements.yml'
 driver:
   name: default
 # One Debian-like and one Enterprise Linux : the check is on a package both

@@ -232,6 +232,17 @@ other, on a host that never had a full run :
 molecule test -s tagged-run
 ```
 
+The role and the `gwerlas.system` collection come from GitLab, at the versions
+in `requirements.yml`; the other collections come from Galaxy and keep their
+listed version ranges. The CI lint jobs use `galaxy-from-git` for the Git
+dependencies. The `tagged-run` and `tags` jobs install only the role; their
+Ansible images already have the collections those jobs use. Molecule's shell
+dependency manager forces the role install so a changed version replaces the
+cached copy, then installs collections without forcing a download of the
+collections the Molecule image already has. Since no Molecule image ships
+`gwerlas.system`, every scenario needs GitLab reachable to install that
+collection. Galaxy is needed only when another listed collection is missing.
+
 Every scenario but `tagged-run` runs Molecule's `check` step after
 `idempotence` : the role converges in check mode on the host it just set up, as
 the handbook's [Dry-run a host already set up][handbook-dry-run] asks. The

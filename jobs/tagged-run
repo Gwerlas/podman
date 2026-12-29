@@ -2,9 +2,9 @@
 # Converge the role limited to the tag in $TAG, with tests/tagged-run.yml.
 #
 # The playbook converges localhost: run it in the job's image
-# (gwerlas/ansible:14.0.0-debian) only, never on a machine you use. The role, its
-# roles and its collections live in a temporary directory, so the
-# ~/.ansible of whoever runs it stays as it is.
+# (gwerlas/ansible:14.0.0-debian) only, never on a machine you use. The role
+# dependencies live in a temporary directory; collections come from the image.
+# The ~/.ansible of whoever runs it stays as it is.
 set -eu
 
 : "${TAG:?TAG names the tag to run}"
@@ -16,13 +16,11 @@ trap 'rm -rf "$work"' EXIT
 trap 'exit 1' INT TERM
 
 export ANSIBLE_ROLES_PATH="$work/roles"
-export ANSIBLE_COLLECTIONS_PATH="$work/collections"
 
 mkdir "$work/roles"
 # The playbook names the role as the Molecule scenarios do.
 ln -s "$root" "$work/roles/gwerlas.podman"
 
 ansible-galaxy role install -r "$root/requirements.yml" -p "$work/roles"
-ansible-galaxy collection install -r "$root/requirements.yml" -p "$work/collections"
 
 ansible-playbook -i localhost, "$root/tests/tagged-run.yml" --tags "$TAG"

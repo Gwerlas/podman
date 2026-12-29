@@ -1,4 +1,14 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>yoanncolin/handbook"]
+  "extends": ["local>yoanncolin/handbook"],
+  "packageRules": [
+    {
+      "matchManagers": ["ansible-galaxy"],
+      "matchPackageNames": [
+        "https://gitlab.com/yoanncolin/ansible/roles/system.git"
+      ],
+      "overrideDatasource": "gitlab-tags",
+      "overridePackageName": "yoanncolin/ansible/roles/system"
+    }
+  ]
 }

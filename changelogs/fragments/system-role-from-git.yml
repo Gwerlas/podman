@@ -1,0 +1,2 @@
+minor_changes:
+  - Take the `gwerlas.system` role from GitLab when installing `requirements.yml`. (`#69 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/69>`__)
