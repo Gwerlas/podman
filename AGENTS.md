@@ -14,9 +14,10 @@ than what you change, and they are the ones most easily skipped:
 - [Documentation](https://gitlab.com/yoanncolin/handbook/-/blob/main/documentation.md#where-a-rationale-lives):
   which home holds a given reason, and the three deletion tests that decide.
   Run them on what you produced, before calling a change ready.
-- [Git](https://gitlab.com/yoanncolin/handbook/-/blob/main/git.md): a change
-  arrives with its tests and documentation in the same commit, and an issue is
-  referenced from the commit body and nowhere else.
+- [Git](https://gitlab.com/yoanncolin/handbook/-/blob/main/git.md): what a
+  change arrives with in the same commit, and how that commit references the
+  issue. For the changelog fragment, see
+  [Changelog](CONTRIBUTING.md#changelog).
 
 No rule is restated here, on purpose: a second copy of a rule is a rule that
 will diverge from the first.

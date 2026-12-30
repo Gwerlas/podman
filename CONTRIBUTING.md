@@ -449,7 +449,8 @@ Merge request in Gitlab.
 
 Everything is written in English, as the [handbook][handbook] asks, and commits
 follow [Git][handbook-git]: atomic, with their tests and documentation in the
-same commit, and the issue referenced from the body only.
+same commit, and the issue referenced from the body, never the subject. The
+[changelog entry](#changelog) that settles an issue links it too.
 
 A change extends the molecule scenario that fits: an existing one where it does,
 `mimic-docker` for anything about the `docker` command, `service` for the
