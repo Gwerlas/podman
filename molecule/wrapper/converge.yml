@@ -8,6 +8,7 @@
   vars:
     podman_retries: 10
     podman_delay: 3
+    gwerlas_system_on_unsupported: warn
     # `name` rather than `command`, so the wrappers run the image's own entry
     # point instead of looking for a binary named after itself. One probe per
     # kind of source : the bind is deliberately absent from the guest, podman
@@ -20,6 +21,9 @@
         image: docker.io/hello-world
         volume:
           - /var/tmp/wrapper-bind-source:/probe
+      - name: explicit-newer-probe
+        image: docker.io/hello-world
+        pull: newer
       - name: named-volume-probe
         image: docker.io/hello-world
         # Null drops a default : this one has to come out with no pull policy
@@ -60,3 +64,110 @@
             CONTAINER_OPTS="--volume wrapper-script-reset:/extra"
   roles:
     - gwerlas.podman
+  post_tasks:
+    - name: Check the skipped pull policy is recorded under warn
+      vars:
+        installed: "{{ ansible_facts.gwerlas_podman.version }}"
+        unsupported_pull: >-
+          {{ ansible_facts.gwerlas_system.unsupported
+             | selectattr('role', 'equalto', 'podman')
+             | selectattr('setting', 'equalto', 'pull: newer')
+             | list }}
+      ansible.builtin.assert:
+        that:
+          - (unsupported_pull | length == 1) if installed is version('3.4', '<') else (unsupported_pull | length == 0)
+          - unsupported_pull | map(attribute='backend') | list == (['podman'] if installed is version('3.4', '<') else [])
+
+- name: Check the ignore policy records an unsupported pull setting
+  hosts: all
+  gather_facts: false
+  vars:
+    gwerlas_system_on_unsupported: ignore
+    podman_wrappers:
+      - name: unsupported-pull-policy-probe
+        image: docker.io/hello-world
+        pull: newer
+  tasks:
+    - name: Report the wrapper setting under ignore
+      ansible.builtin.include_role:
+        name: gwerlas.podman
+        tasks_from: wrappers/validate.yml
+      when: ansible_facts.gwerlas_podman.version is version('3.4', '<')
+  post_tasks:
+    - name: Check ignore appended the setting to the facts
+      vars:
+        installed: "{{ ansible_facts.gwerlas_podman.version }}"
+        unsupported_pull: >-
+          {{ ansible_facts.gwerlas_system.unsupported
+             | selectattr('role', 'equalto', 'podman')
+             | selectattr('setting', 'equalto', 'pull: newer')
+             | list }}
+      ansible.builtin.assert:
+        that:
+          - (unsupported_pull | length == 2) if installed is version('3.4', '<') else (unsupported_pull | length == 0)
+
+- name: Check the fail policy stops and names an unsupported pull setting
+  hosts: all
+  gather_facts: false
+  vars:
+    gwerlas_system_on_unsupported: fail
+    podman_wrappers:
+      - name: unsupported-pull-policy-probe
+        image: docker.io/hello-world
+        pull: newer
+  tasks:
+    - name: Expect the unsupported setting to fail
+      block:
+        - name: Report the wrapper setting under fail
+          ansible.builtin.include_role:
+            name: gwerlas.podman
+            tasks_from: wrappers/validate.yml
+          when: ansible_facts.gwerlas_podman.version is version('3.4', '<')
+        - name: Fail if the policy accepted the unsupported setting
+          ansible.builtin.fail:
+            msg: The unsupported-settings policy did not fail
+          when: ansible_facts.gwerlas_podman.version is version('3.4', '<')
+      rescue:
+        - name: Check the fail policy names the setting and leaves facts unchanged
+          vars:
+            unsupported_pull: >-
+              {{ ansible_facts.gwerlas_system.unsupported
+                 | selectattr('role', 'equalto', 'podman')
+                 | selectattr('setting', 'equalto', 'pull: newer')
+                 | list }}
+          ansible.builtin.assert:
+            that:
+              - "'pull: newer' in ansible_failed_result.msg"
+              - unsupported_pull | length == 2
+          when: ansible_facts.gwerlas_podman.version is version('3.4', '<')
+
+- name: Check the fail policy leaves other pull values alone
+  hosts: all
+  gather_facts: false
+  vars:
+    gwerlas_system_on_unsupported: fail
+    podman_wrappers_values:
+      pull: always
+    podman_wrappers:
+      - name: always-pull-policy-probe
+        image: docker.io/hello-world
+      - name: null-pull-policy-probe
+        image: docker.io/hello-world
+        pull: null
+  tasks:
+    - name: Check a default or explicit value other than newer does not fail
+      ansible.builtin.include_role:
+        name: gwerlas.podman
+        tasks_from: wrappers/validate.yml
+  post_tasks:
+    - name: Check the policy did not report pull always or pull null
+      vars:
+        installed: "{{ ansible_facts.gwerlas_podman.version }}"
+        unsupported_pull: >-
+          {{ ansible_facts.gwerlas_system.unsupported
+             | selectattr('role', 'equalto', 'podman')
+             | selectattr('setting', 'equalto', 'pull: newer')
+             | list }}
+      ansible.builtin.assert:
+        that:
+          - (unsupported_pull | length == 2) if installed is version('3.4', '<') else (unsupported_pull | length == 0)

@@ -1,0 +1,35 @@
+---
+- name: Read the system facts
+  when: ansible_facts.gwerlas_system is not defined
+  gwerlas.system.facts:
+
+- name: Check wrapper settings Podman cannot express
+  vars:
+    _podman_unsupported_wrappers: >-
+      {{
+        (
+          podman_wrappers_values.pull | default(none) == 'newer'
+          and podman_wrappers | selectattr('pull', 'undefined') | list | length > 0
+        )
+        or
+        (
+          podman_wrappers
+          | selectattr('pull', 'defined')
+          | selectattr('pull', 'equalto', 'newer')
+          | list
+          | length > 0
+        )
+      }}
+    _podman_unsupported_settings: >-
+      {{
+        [{'setting': 'pull: newer', 'effect': 'Pull the image when no local copy exists or the remote copy is newer.'}]
+        if _podman_unsupported_wrappers
+        and ansible_facts.gwerlas_podman.version | default(none)
+        and ansible_facts.gwerlas_podman.version is version('3.4', '<')
+        else []
+      }}
+  gwerlas.system.unsupported:
+    role: podman
+    backend: podman
+    level: "{{ podman_on_unsupported }}"
+    settings: "{{ _podman_unsupported_settings }}"

@@ -12,6 +12,15 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+collections_path=${ANSIBLE_COLLECTIONS_PATH:-"$HOME/.ansible/collections:/usr/share/ansible/collections"}
+export ANSIBLE_COLLECTIONS_PATH="$work/collections:$collections_path"
+
+# The wrappers task uses the collection policy plugin even when the playbook
+# only lists tasks, so install collection dependencies before resolving it.
+ansible-galaxy collection install -r requirements.yml
+
 # The role's own copy of its tags: one per subsystem, so a new part is added
 # here. `always` is the cross-cutting one: the facts every part reads.
 expected="always config packages provision services users wrappers"

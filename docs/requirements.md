@@ -43,6 +43,16 @@ Everything is in the [requirements.yml][requirements] file.
 
 ### Collections
 
+The role requires the `gwerlas.system` collection on every run: its statically
+imported tasks use the collection's facts and unsupported-settings plugins.
+The collection requires `ansible-core` 2.19 or later. Install its exact
+revision, pinned in `requirements.yml`, with:
+
+```sh
+ansible-galaxy collection install \
+  git+https://gitlab.com/yoanncolin/ansible/collections/system.git,e28bbae6b2388570ff445050cc5c66d1d73c751f
+```
+
 For obvious reasons, You'll need the [Containers.Podman][] collection, in
 version 1.17 or upper: the role asks Podman itself where a user's container
 store lives, through a module older versions do not ship.
@@ -68,7 +78,7 @@ ansible-galaxy collection install ansible.posix
 
 ### Roles
 
-The `gwerlas.system` is used for user management when
+The `gwerlas.system` role is used for user management when
 `podman_create_missing_users` is `true`.
 
 Be sure to have it installed:

@@ -6,6 +6,20 @@
     - always
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/facts.yml"
 
+- name: Remember Podman's version before package installation
+  ansible.builtin.set_fact:
+    _podman_version_before_packages: "{{ ansible_facts.gwerlas_podman.version | default(none) }}"
+  tags:
+    - always
+
+- name: Check wrapper settings on an installed Podman
+  when:
+    - podman_wrappers | length > 0
+    - _podman_version_before_packages is not none
+  tags:
+    - wrappers
+  ansible.builtin.import_tasks: "{{ role_path }}/tasks/wrappers/validate.yml"
+
 # The configuration before the packages : Debian's and Ubuntu's start podman
 # as they install it, and the first run creates the rootful store under
 # whatever configuration exists, pinning the graph driver it finds there. A run
@@ -19,6 +33,15 @@
   tags:
     - packages
   ansible.builtin.import_tasks: "{{ role_path }}/tasks/packages.yml"
+
+- name: Check wrapper settings after installing Podman
+  when:
+    - podman_wrappers | length > 0
+    - _podman_version_before_packages is none
+    - _podman_install is defined and _podman_install.changed
+  tags:
+    - wrappers
+  ansible.builtin.import_tasks: "{{ role_path }}/tasks/wrappers/validate.yml"
 
 - name: Rootless mode
   tags:

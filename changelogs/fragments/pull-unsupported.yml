@@ -1,0 +1,17 @@
+breaking_changes:
+  - >-
+    Require the pinned ``gwerlas.system`` collection and ``ansible-core`` 2.19
+    or later. Install the collection with ``ansible-galaxy collection install -r
+    requirements.yml``. (`#51
+    <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/51>`__)
+minor_changes:
+  - >-
+    Apply the collection's unsupported-settings policy to ``pull: newer`` on
+    Podman before 3.4. (`#51
+    <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/51>`__)
+bugfixes:
+  - >-
+    A wrapper that sets ``pull: newer`` itself no longer fails on Podman 3.0 and
+    3.1, which reject the option: below 3.4, the role leaves it out at the
+    ``ignore`` and ``warn`` levels of the policy. (`#51
+    <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/51>`__)

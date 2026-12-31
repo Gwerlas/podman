@@ -17,7 +17,10 @@ The pages below say how to use them, by what you want to do:
   features](optional-features.md);
 - `podman_mimic_docker`: [Mimic Docker](mimic-docker.md);
 - `podman_wrappers`, `podman_wrappers_path`, `podman_wrappers_values` and
-  `podman_wrappers_autofill`: [Wrappers](wrappers.md).
+  `podman_wrappers_autofill`: [Wrappers](wrappers.md);
+- `podman_on_unsupported`: `ignore`, `warn` or `fail` for settings Podman cannot
+  express; `null` follows `gwerlas_system_on_unsupported`. See
+  [Wrappers](wrappers.md).
 
 `podman_images`, `podman_networks`, `podman_retries` and `podman_delay` are
 described in [`meta/argument_specs.yml`][argument-specs] alone.

@@ -32,6 +32,11 @@ argument_specs:
         description: Seconds between two tries of a task that reaches the network
         type: int
         default: "{{ system_delay | default(5) }}"
+      podman_on_unsupported:
+        description: Policy for settings Podman cannot express. Null follows C(gwerlas_system_on_unsupported)
+        type: str
+        choices: [ignore, warn, fail, null]
+        default: null
       podman_containers_config:
         description: Settings of C(/etc/containers/containers.conf), merged over the distribution's
         type: dict

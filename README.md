@@ -35,8 +35,9 @@ dependencies][docs-requirements] says:
 
 ```sh
 ansible-galaxy install gwerlas.system gwerlas.podman
-ansible-galaxy collection install 'containers.podman:>=1.17.0' \
-  'community.general:>=8.2.0' ansible.posix
+ansible-galaxy collection install \
+  git+https://gitlab.com/yoanncolin/ansible/collections/system.git,e28bbae6b2388570ff445050cc5c66d1d73c751f \
+  'containers.podman:>=1.17.0' 'community.general:>=8.2.0' ansible.posix
 ```
 
 Then play it. This example is the most compatible with Docker the role can be:

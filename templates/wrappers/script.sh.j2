@@ -19,6 +19,7 @@ podman_wrapper_bind_source "{{ spec.split(':') | first }}"
 
 {% set data = podman_wrappers_values | combine(_podman_wrapper) %}
 {% set wrapper = data %}
+{% set podman_version = ansible_facts.gwerlas_podman.version | default(none) %}
 {% if not wrapper.can_extends | default(false) %}
 # Reset options to prevent user's customizations
 CONTAINER_OPTS=""
@@ -53,6 +54,11 @@ podman_wrapper_bind_source() {
 {% if key in wrapper and wrapper[key] is not none and wrapper[key] != '' %}
 {% set parameter = key | replace('_', '-') %}
 {% set value = wrapper[key] %}
+{% if key == 'pull' and value == 'newer' and (podman_version is none or podman_version is version('3.4', '<')) %}
+{# Podman 3.0 and 3.1 reject the option, and 3.4 is the lowest version of our
+   test platforms that takes `newer`. The validation task reports the setting
+   when the installed version is known. #}
+{% else %}
 {% if value is mapping %}
 {% for k, v in value.items() %}
 CONTAINER_OPTS="$CONTAINER_OPTS --{{ parameter }} {{ k }}={{ v }}"
@@ -73,6 +79,7 @@ CONTAINER_OPTS="$CONTAINER_OPTS --{{ parameter }}"
 {{ bind_source(value) -}}
 {% endif %}
 CONTAINER_OPTS="$CONTAINER_OPTS --{{ parameter }} {{ value }}"
+{% endif %}
 {% endif %}
 {% endif %}
 {% endfor %}

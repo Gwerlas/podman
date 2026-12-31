@@ -76,10 +76,20 @@ You can add (or remove) the supported parameters list editing the
 `podman_wrappers_autofill` variable. You also can editing the default values
 editing the `podman_wrappers_values` variable.
 
-Its pull policy follows the Podman installed on the host: `newer` from 3.4
-on, and no `--pull` at all below, where `newer` does not exist — Podman then
-applies its own default. Setting an option to `null` in a wrapper drops it,
-the defaults included: `pull: null` leaves the policy to Podman on every host.
+Its default pull policy follows the Podman installed on the host: `newer` from
+3.4 on, and no `--pull` at all below, where Podman applies its own default. The
+role reports `pull: newer` only when a wrapper's merged values ask for it.
+`podman_on_unsupported` chooses what to do, and defaults to
+`gwerlas_system_on_unsupported`: `ignore` and `warn` record the setting in
+`ansible_facts.gwerlas_system.unsupported`, while `fail` stops and names it. A
+wrapper with `pull: null` or `pull: always` does not ask for `newer` and is not
+reported.
+
+On a host that already has Podman, the role checks this before changing the
+host. On a new host, it checks after installing Podman because that is when its
+version becomes known. Since configuration precedes package installation, a
+`fail` policy on a new host may stop after the role has written its Podman
+configuration and installed Podman.
 
 A script for each caller
 ------------------------

@@ -28,6 +28,22 @@
           else ('--pull' not in script)
         fail_msg: "podman {{ installed }}, wrapper : {{ script }}"
 
+    - name: Read the wrapper that explicitly requests newer
+      ansible.builtin.slurp:
+        src: /usr/local/bin/explicit-newer-probe
+      register: explicit_newer_script
+
+    - name: Check explicit newer is dropped only where Podman lacks it
+      vars:
+        installed: "{{ podman_installed_version.stdout.split(' ')[2] }}"
+        script: "{{ explicit_newer_script.content | b64decode }}"
+      ansible.builtin.assert:
+        that: >-
+          ('--pull newer' in script)
+          if installed is version('3.4', '>=')
+          else ('--pull newer' not in script)
+        fail_msg: "podman {{ installed }}, wrapper : {{ script }}"
+
     - name: Read the wrapper whose converge set pull to null
       ansible.builtin.slurp:
         src: /usr/local/bin/named-volume-probe
