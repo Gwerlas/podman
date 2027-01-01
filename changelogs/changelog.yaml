@@ -229,6 +229,39 @@ releases:
       - 0.14.1.yml
       - 68-docker-host-expanded.yml
     release_date: '2026-12-24'
+  0.15.0:
+    changes:
+      breaking_changes:
+        - 'On Podman before 3.4, report ``pull: newer`` when a wrapper sets no ``pull``, since ``podman_wrappers_values`` now asks for it whatever the version:
+          the run warns, or stops when ``gwerlas_system_on_unsupported`` is ``fail``.
+          The wrappers written are the same as before. To say nothing, set ``podman_on_unsupported:
+          ignore``. (`#51 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/51>`__)'
+        - Require the pinned ``gwerlas.system`` collection and ``ansible-core`` 2.19
+          or later. Install the collection as ``docs/requirements.md`` shows, at the
+          revision ``requirements.yml`` pins. (`#51 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/51>`__)
+      bugfixes:
+        - 'A wrapper that sets ``pull: newer`` itself no longer fails on Podman 3.0
+          and 3.1, which reject the option: below 3.4, the role leaves it out at the
+          ``ignore`` and ``warn`` levels of the policy. (`#51 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/51>`__)'
+      minor_changes:
+        - 'Add ``podman_on_unsupported`` (``ignore``, ``warn`` or ``fail``), which
+          says what to do with a wrapper setting the installed Podman cannot express,
+          today ``pull: newer`` before 3.4. Unset, it follows ``gwerlas_system_on_unsupported``.
+          (`#51 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/51>`__)'
+        - Keep the README to an overview and a quick start, and move the rest of the
+          documentation to pages under ``docs/``. (`#49 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/49>`__)
+        - Take the ``gwerlas.system`` role from GitLab when installing ``requirements.yml``.
+          (`#69 <https://gitlab.com/yoanncolin/ansible/roles/podman/-/issues/69>`__)
+      release_summary: 'The role needs the ``gwerlas.system`` collection and ``ansible-core``
+        2.19 or later. On Podman before 3.4, it leaves ``pull: newer`` out of the
+        wrappers and reports it: a warning by default, a failure at the ``fail`` level.
+        The documentation has its own pages.'
+    fragments:
+      - pull-unsupported.yml
+      - release-0.15.0.yml
+      - split-readme.yml
+      - system-role-from-git.yml
+    release_date: '2027-01-01'
   0.2.0:
     changes:
       breaking_changes:
