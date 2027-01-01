@@ -40,7 +40,8 @@
         image: docker.io/hello-world
         volume:
           - $WRAPPER_PROBE_SOURCE:/probe
-      # An extra and no script: written as before the script key.
+      # Its same_pwd is the only extra, and no script: the verify calls it from
+      # /var/tmp and reads the -w that podman is sent.
       - name: extras-probe
         image: docker.io/hello-world
         wrapper_extras:

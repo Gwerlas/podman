@@ -1,62 +1,18 @@
 ---
 - name: Verify the wrappers create what podman will not
   hosts: all
+  vars:
+    # The calls that print what they send run with this PATH : a podman that
+    # prints its arguments comes first, and the real one is not run.
+    printing_path: "/var/tmp/wrapper-argv:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
   tasks:
-    # The pull policy follows the podman on the host, and the converge that
-    # wrote the wrapper is the one that installed that podman.
-    - name: Ask podman its version
-      ansible.builtin.command:
-        argv:
-          - podman
-          - --version
-      changed_when: false
-      register: podman_installed_version
+    # The text of a wrapper is not checked : a comment is not run, and the blank
+    # line before `# Run` is layout. The calls below check what a wrapper sends.
+    # No call shows the comments the template writes, such as `# Script of the
+    # playbook`, nor the blank lines of the text, so those stay unchecked.
 
-    - name: Read a wrapper
-      ansible.builtin.slurp:
-        src: /usr/local/bin/bind-source-probe
-      register: probe_script
-
-    - name: Check its pull policy suits this podman
-      vars:
-        installed: "{{ podman_installed_version.stdout.split(' ')[2] }}"
-        script: "{{ probe_script.content | b64decode }}"
-      ansible.builtin.assert:
-        that: >-
-          ('--pull newer' in script)
-          if installed is version('3.4', '>=')
-          else ('--pull' not in script)
-        fail_msg: "podman {{ installed }}, wrapper : {{ script }}"
-
-    - name: Read the wrapper that explicitly requests newer
-      ansible.builtin.slurp:
-        src: /usr/local/bin/explicit-newer-probe
-      register: explicit_newer_script
-
-    - name: Check explicit newer is dropped only where Podman lacks it
-      vars:
-        installed: "{{ podman_installed_version.stdout.split(' ')[2] }}"
-        script: "{{ explicit_newer_script.content | b64decode }}"
-      ansible.builtin.assert:
-        that: >-
-          ('--pull newer' in script)
-          if installed is version('3.4', '>=')
-          else ('--pull newer' not in script)
-        fail_msg: "podman {{ installed }}, wrapper : {{ script }}"
-
-    - name: Read the wrapper whose converge set pull to null
-      ansible.builtin.slurp:
-        src: /usr/local/bin/named-volume-probe
-      register: nulled_script
-
-    - name: Check a null option is dropped, default or not
-      ansible.builtin.assert:
-        that:
-          - "'--pull' not in (nulled_script.content | b64decode)"
-        fail_msg: "{{ nulled_script.content | b64decode }}"
-
-    # Writing the wrapper must not create anything by itself: the guard the
-    # script carries is what has to do it, on the first call.
+    # Writing the wrapper must not create anything by itself: the guard it
+    # carries is what has to do it, on the first call.
     - name: Read the wrapper's bind mount source before any call
       ansible.builtin.stat:
         path: /var/tmp/wrapper-bind-source
@@ -92,6 +48,116 @@
           - bind_source_after.stat.exists
           - bind_source_after.stat.isdir
         fail_msg: the wrapper did not create its missing bind mount source
+
+    # The template drops `--pull newer` before 3.4. On bullseye, podman 3.0,
+    # this call fails if a wrapper sends it anyway.
+    - name: Call the wrapper that explicitly requests newer
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/explicit-newer-probe
+      changed_when: true
+      register: explicit_newer_probe
+      failed_when:
+        - explicit_newer_probe.rc > 0
+        - "'Hello from Docker!' not in explicit_newer_probe.stdout"
+
+    - name: Ask podman its version
+      ansible.builtin.command:
+        argv:
+          - podman
+          - --version
+      changed_when: false
+      register: podman_installed_version
+
+    - name: Make the directory of the printing podman
+      ansible.builtin.file:
+        path: /var/tmp/wrapper-argv
+        state: directory
+        mode: "0755"
+
+    - name: Write the printing podman
+      ansible.builtin.copy:
+        dest: /var/tmp/wrapper-argv/podman
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          printf '%s\n' "$@"
+
+    # The three pull calls below run with the printing podman first on PATH, so
+    # they show what each wrapper sends to podman.
+    - name: Call the default wrapper with the printing podman first on PATH
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/bind-source-probe
+      environment:
+        PATH: "{{ printing_path }}"
+      changed_when: false
+      register: default_pull_call
+
+    - name: Call the explicit wrapper with the printing podman first on PATH
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/explicit-newer-probe
+      environment:
+        PATH: "{{ printing_path }}"
+      changed_when: false
+      register: explicit_pull_call
+
+    - name: Call the null wrapper with the printing podman first on PATH
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/named-volume-probe
+      environment:
+        PATH: "{{ printing_path }}"
+      changed_when: false
+      register: null_pull_call
+
+    - name: Check a wrapper without extras sends nothing of a script
+      vars:
+        sent: "{{ default_pull_call.stdout_lines }}"
+      ansible.builtin.assert:
+        that:
+          - "'run' in sent"
+          - sent | select('search', 'wrapper-script') | list == []
+        fail_msg: "sent : {{ sent }}"
+
+    - name: Check the default wrapper asks for newer from 3.4 on, and no pull below
+      vars:
+        installed: "{{ podman_installed_version.stdout.split(' ')[2] }}"
+        sent: "{{ default_pull_call.stdout_lines }}"
+        pulls: "{{ sent | select('match', '--pull') | list }}"
+      ansible.builtin.assert:
+        that:
+          - "'run' in sent"
+          - >-
+            (pulls == ['--pull'] and sent[sent.index('--pull') + 1] == 'newer')
+            if installed is version('3.4', '>=')
+            else (pulls == [])
+        fail_msg: "podman {{ installed }}, sent : {{ sent }}"
+
+    - name: Check the explicit wrapper asks for newer from 3.4 on, and no pull below
+      vars:
+        installed: "{{ podman_installed_version.stdout.split(' ')[2] }}"
+        sent: "{{ explicit_pull_call.stdout_lines }}"
+        pulls: "{{ sent | select('match', '--pull') | list }}"
+      ansible.builtin.assert:
+        that:
+          - "'run' in sent"
+          - >-
+            (pulls == ['--pull'] and sent[sent.index('--pull') + 1] == 'newer')
+            if installed is version('3.4', '>=')
+            else (pulls == [])
+        fail_msg: "podman {{ installed }}, sent : {{ sent }}"
+
+    - name: Check a null pull sends no --pull, in any form, on any platform
+      vars:
+        sent: "{{ null_pull_call.stdout_lines }}"
+        pulls: "{{ sent | select('match', '--pull') | list }}"
+      ansible.builtin.assert:
+        that:
+          - "'run' in sent"
+          - pulls == []
+        fail_msg: "sent : {{ sent }}"
 
     # A named volume is podman's to create, wherever the user happens to call
     # the wrapper from : a directory of that name in the working directory is
@@ -276,39 +342,56 @@
           - "'wrapper-script-dropped' not in names"
         fail_msg: "volumes : {{ names }}"
 
-    - name: Read the wrapper whose script runs after the other extras
-      ansible.builtin.slurp:
-        src: /usr/local/bin/script-resets-probe
-      register: script_reset_wrapper
+    # The script runs last, after same_pwd, so it replaces the working directory
+    # same_pwd sets : the printing podman gets no `-w`. Placed before same_pwd,
+    # the script would leave one.
+    - name: Call the script-resets wrapper with the printing podman first on PATH
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/script-resets-probe
+      environment:
+        PATH: "{{ printing_path }}"
+      changed_when: false
+      register: script_reset_sent
 
-    - name: Check the script comes after same_pwd, before podman run
+    - name: Check the script that sets the options anew runs after same_pwd
       vars:
-        text: "{{ script_reset_wrapper.content | b64decode }}"
+        sent: "{{ script_reset_sent.stdout_lines }}"
       ansible.builtin.assert:
         that:
-          - text.index('-w $PWD') < text.index('wrapper-script-reset')
-          - text.index('wrapper-script-reset') < text.index('run $CONTAINER_OPTS')
-        fail_msg: "{{ text }}"
+          - "'run' in sent"
+          - "'-w' not in sent"
+          - "'wrapper-script-reset:/extra' in sent"
+        fail_msg: "sent : {{ sent }}"
 
-    - name: Check a wrapper without a script is written without one
+    # same_pwd sends -w and the directory the wrapper is called from : this call
+    # runs from /var/tmp, so that directory is the one to find after -w.
+    - name: Call the wrapper with same_pwd and no script, from /var/tmp, with the printing podman
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/extras-probe
+        chdir: /var/tmp
+      environment:
+        PATH: "{{ printing_path }}"
+      changed_when: false
+      register: extras_sent
+
+    - name: Check same_pwd sends -w and the directory of the call
       vars:
-        text: "{{ probe_script.content | b64decode }}"
+        sent: "{{ extras_sent.stdout_lines }}"
       ansible.builtin.assert:
         that:
-          - "'wrapper-script' not in text"
-          - "'Script of the playbook' not in text"
-        fail_msg: "{{ text }}"
+          - "'run' in sent"
+          - "('-w' in sent) and sent[sent.index('-w') + 1] == '/var/tmp'"
+        fail_msg: "sent : {{ sent }}"
 
-    - name: Read the wrapper with an extra and no script
-      ansible.builtin.slurp:
-        src: /usr/local/bin/extras-probe
-      register: extras_wrapper
-
-    - name: Check a wrapper with an extra and no script is written as before
+    # The template reads the script among the extras, which bind-source-probe
+    # does not have : this wrapper has one extra, and no script.
+    - name: Check a wrapper with extras and no script sends nothing of a script
       vars:
-        text: "{{ extras_wrapper.content | b64decode }}"
+        sent: "{{ extras_sent.stdout_lines }}"
       ansible.builtin.assert:
         that:
-          - "'-w $PWD\"\n\n# Run\n' in text"
-          - "'Script of the playbook' not in text"
-        fail_msg: "{{ text }}"
+          - "'run' in sent"
+          - sent | select('search', 'wrapper-script') | list == []
+        fail_msg: "sent : {{ sent }}"
