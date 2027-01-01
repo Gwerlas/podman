@@ -151,21 +151,16 @@
           - shipped | difference(rendered) == []
         fail_msg: "shipped={{ shipped }} rendered={{ rendered }}"
 
-    - name: Read the rendered containers configuration
-      become: true
-      ansible.builtin.slurp:
-        src: /etc/containers/containers.conf
-      register: containers_conf
-
-    - name: Check the user's settings merged into the distribution's
+    # podman info reports the events logger and the cgroup manager it runs
+    # with. Only bullseye sets a cgroup manager, in its vars file.
+    - name: Check the user's and the distribution's engine settings reached podman
       vars:
-        lines: "{{ (containers_conf.content | b64decode).split('\n') }}"
+        host: "{{ (rootful_info.stdout | from_json).host }}"
       ansible.builtin.assert:
         that:
-          - "'events_logger = \"file\"' in lines"
-          - "'log_driver = \"journald\"' not in lines"
-          - "inventory_hostname != 'bullseye' or 'cgroup_manager = \"cgroupfs\"' in lines"
-        fail_msg: "rendered : {{ lines }}"
+          - host.eventLogger == 'file'
+          - inventory_hostname != 'bullseye' or host.cgroupManager == 'cgroupfs'
+        fail_msg: "eventLogger={{ host.eventLogger }} cgroupManager={{ host.cgroupManager }}"
 
     - name: Ask podman the registries it read
       become: true
@@ -285,6 +280,23 @@
         that:
           - mine_info.containers[0].Config.Umask == '0077'
         fail_msg: "Umask={{ mine_info.containers[0].Config.Umask }}"
+
+    # The podman 3.0 of bullseye does not report the log driver in
+    # `podman info`, so it is read off a container. Only bullseye sets one, in
+    # its vars file, and the null of the converge has to remove it there.
+    - name: Read the log driver of the rootful container
+      when: inventory_hostname == 'bullseye'
+      become: true
+      containers.podman.podman_container_info:
+        name: rootful
+      register: rootful_log
+
+    - name: Check the null log_driver left the distribution's journald out
+      when: inventory_hostname == 'bullseye'
+      ansible.builtin.assert:
+        that:
+          - rootful_log.containers[0].HostConfig.LogConfig.Type != 'journald'
+        fail_msg: "LogConfig={{ rootful_log.containers[0].HostConfig.LogConfig | default('?') }}"
 
     - name: List the containers of a lingering user
       become: true
