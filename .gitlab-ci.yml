@@ -195,6 +195,27 @@ unit:
           - tests/unit/**/*
   script: python3 -m unittest discover -s tests/unit
 
+# galaxy_info.platforms of meta/main.yml is written from the platforms list by
+# scripts/sync-meta-platforms.py, which no other job runs. This job fails when
+# the file is not what the script gives, so Galaxy lists what the role supports.
+# The version of ruamel.yaml is pinned: the script rewrites the whole file, and
+# another version may lay it out differently.
+sync-meta-platforms:
+  image: python:3.13-slim
+  rules:
+    - *on-default-branch
+    - changes:
+        compare_to: refs/heads/main
+        paths:
+          - .gitlab-ci.yml
+          - jobs/sync-meta-platforms
+          - meta/main.yml
+          - molecule/shared/platforms.yml
+          - scripts/sync-meta-platforms.py
+  before_script:
+    - pip install --quiet ruamel.yaml==0.19.1
+  script: jobs/sync-meta-platforms
+
 # A tag publishes what the changelog holds : the import below waits for this
 # job, so a release nobody wrote down never reaches Galaxy.
 changelog-release:

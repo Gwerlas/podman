@@ -62,6 +62,11 @@ After editing it, run the sync script to refresh `meta/main.yml` :
 python3 scripts/sync-meta-platforms.py
 ```
 
+Install `ruamel.yaml` at the version the `sync-meta-platforms` job pins in
+[`.gitlab-ci.yml`](.gitlab-ci.yml) to run it. That job fails when
+`meta/main.yml` is not what the script gives, and prints the difference with
+this command.
+
 Each scenario's `molecule.yml` picks a subset of the collection's platforms by
 name, with its own `groups` / `memory` / `vcpus` overrides. Two scenarios
 wanting the same subset share one file rather than repeating it — `service`,

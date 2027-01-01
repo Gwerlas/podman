@@ -1,0 +1,23 @@
+#!/bin/sh
+# Fail when meta/main.yml is not what scripts/sync-meta-platforms.py gives from
+# molecule/shared/platforms.yml, and print the difference with the command that
+# settles it. The script writes in place, so it runs on copies of its three
+# files: the checkout keeps what it has.
+set -eu
+
+cd "$(dirname "$0")/.."
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+cp --parents molecule/shared/platforms.yml meta/main.yml scripts/sync-meta-platforms.py "$work"
+python3 "$work/scripts/sync-meta-platforms.py"
+
+if cmp -s "$work/meta/main.yml" meta/main.yml; then
+  exit 0
+fi
+
+diff -u --label meta/main.yml --label "meta/main.yml from the platforms list" \
+  meta/main.yml "$work/meta/main.yml" || true
+echo "meta/main.yml is not the platforms list: run python3 scripts/sync-meta-platforms.py and commit the result." >&2
+exit 1
