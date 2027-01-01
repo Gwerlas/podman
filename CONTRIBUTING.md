@@ -304,6 +304,51 @@ the systemd profile of the cloud image. The role drives USE flags itself
 anyway, which invalidates any binary package. Count about four minutes of
 `emerge` on twelve cores.
 
+### What no pipeline runs
+
+No pipeline runs a Molecule scenario: each boots libvirt VMs from a cloud image,
+which the shared runners cannot. A green pipeline therefore leaves each promise
+below unchecked, until a run on a workstation shows it. Every scenario but
+`tagged-run` also guards two promises for what it sets up: a second run changes
+nothing, and a run with `--check` works on a host already set up.
+
+- `default`: the version fact matches the Podman installed, and a container runs
+  as the user the play runs as and as root, the root one on a published port.
+- `mimic-docker`: `docker run` reaches Docker Hub by a full name and by a short
+  one, `docker compose` answers from Podman 4.7 on, and `DOCKER_HOST` in a login
+  shell names the user's Podman socket.
+- `service`:
+  - the containers of root and of a lingering user start again after a reboot,
+    one declared `state: stopped` included, and one declared `enabled: false`
+    does not. From Podman 4.4 on, their units are Quadlet ones and restart on
+    failure;
+  - a changed container is replaced without a restart of an unchanged one, and
+    one declared absent goes with its unit;
+  - an option of a container that the role does not name reaches it;
+  - root and a rootless user each keep their own store, and the settings of the
+    role's files apply beside the distribution's;
+  - under SELinux, a store outside the default path gets its label.
+- `wrapper`:
+  - the scripts of `podman_wrappers_path` create a missing bind mount source on
+    their first call, and leave a named volume to Podman;
+  - they send `--pull newer` only from Podman 3.4 on. Below, the role records
+    the setting as unsupported or fails, as it is told;
+  - `script` and the caller's `CONTAINER_OPTS` change the options sent only
+    where the wrapper asks for it, and `same_pwd` sends the directory of the
+    call.
+- `closed-home`: a user's containers run in a home left closed, with and without
+  `--userns keep-id`. The home keeps its rights and lets in one subordinate UID
+  alone.
+- `become-user`: on a host without `acl`, the role installs it, and a user
+  outside `podman_users` gets its image, container and network.
+- `upgrade`: a host whose containers run on units podman generated converges to
+  Quadlet: the generated files and units are gone, and each container runs once,
+  from its Quadlet unit.
+- `tagged-run`: on a host that never had a full run, `config` and `packages`
+  together install Podman and leave the parts of `users` and `services` undone,
+  `users` then does its part without the one of `services`, and `services` does
+  its own.
+
 libvirt connection and storage pool
 -----------------------------------
 
@@ -388,10 +433,10 @@ j2lint templates/ --ignore jinja-statements-indentation jinja-statements-delimit
 
 Both ignored rules are explained in `.gitlab-ci.yml`, next to the job.
 
-Whether a template renders the right thing is covered by the scenario that
-uses it — `mimic-docker` for `portage.use.j2`, `default` for the
-`containers.conf` / `registries.conf` / `storage.conf` family — and those need
-a workstation. The pipeline does not run them, so a template change is
+Whether a template renders the right thing is covered by the scenario that uses
+it — `mimic-docker` for `portage.use.j2`, `service` for the `containers.conf` /
+`registries.conf` / `storage.conf` family — and those need a workstation, see
+[What no pipeline runs](#what-no-pipeline-runs). So a template change is
 reviewed by what it renders, as [Code][handbook-code-test] says.
 
 Editing documentation
